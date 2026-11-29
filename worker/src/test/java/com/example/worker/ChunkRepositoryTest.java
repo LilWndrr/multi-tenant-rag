@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @Import(TestcontainersConfiguration.class)
 class ChunkRepositoryTest {
 
-    private static final String INDEXED_MODEL = "nvidia/nemotron-3-embed-1b:free";
+    private static final String INDEXED_MODEL = "nvidia/nemotron-3.5-embed-1b:free";
 
     @Autowired
     ChunkRepository chunks;

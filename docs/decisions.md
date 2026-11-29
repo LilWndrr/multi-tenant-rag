@@ -303,3 +303,29 @@ Noted while checking: the text came out of the PDF as one section, since a PDF h
 - **Redis failing is not chat failing:** a failed read is a miss, a failed write is skipped, both logged with the exception class only. Timeouts are 200 ms, so a dead Redis costs at most that per question. A hit makes no model calls, so it is not in `model_calls` or `usage_daily`; hit rates come with Task 49's metrics.
 - **Measured on the real app** (2026-11-22, Kubernetes demo tenant): the first answer 4.5 s, the same question again **16 ms and 10 ms**, with different case and spacing 11 ms, the citations event byte for byte the same. Uploading a document left the version alone until the worker finished (2 s later); the next answer was fresh and used the new document (1.7 s), then 10 ms. Deleting it: fresh again (3.5 s), then 9 ms.
 - **Tests:** `AnswerCacheKeyTest` (6): case, spaces and a final mark ignored but other punctuation kept; Turkish `I`/`İ` with the locale, a decomposed `İ`; the key holds a hash, not the question, and differs by tenant, version and settings; Redis unreachable is a quick miss. `DocsVersionTest` (6): chunks change the version once per transaction, a document row alone doesn't, deleting a document does, another tenant's chunks don't, a rolled-back ingestion doesn't, deleting a tenant with chunks works. `AnswerCacheChatTest` (5, provider mocked): a repeat makes no model call and sends the same events, a new document's chunks or a delete make the next answer fresh, another tenant never gets this tenant's answer, no question text in Redis keys or values. `ChatServiceTest` (5): miss, hit, key, a failure not stored, no candidates. `LanguageProfilesTest`: the locale is required and must be a language tag. `MigrationTest` expects V7.
+
+## Embedding model retired: switched to Nemotron 3.5 Embed 1B (2026-11-29)
+
+- **What happened:** OpenRouter shut down `nvidia/nemotron-3-embed-1b:free` on 2026-11-23 (HTTP 410, "reached its end of life"). Query embedding failed, so every `/v1/chat` since then ended in an `error` event, and ingestion would fail with `embedding_failed`. Found by the first Gate 3 run: 26 of 26 errors, all `query-embedding` calls `error` in `model_calls`.
+- **Fix:** both profiles now use `nvidia/nemotron-3.5-embed-1b:free`. It returns the same vectors as the retired model: 8 stored chunks from both profiles, embedded again, had cosine **1.000** with their stored vectors (0.0 to 0.2 between different chunks). So nothing is re-embedded: V8 retags the 5,014 stored vectors with the new model id and rebuilds the HNSW index (same name) for it. The answer cache stays valid, since the chunks didn't change.
+- **Availability:** on 2026-11-07 this model showed about 1% daily uptime, which is why the 3.0 model was chosen (Task 19). On 2026-11-29: 100% over the last day, 10 of 10 probes in 0.2 to 0.5 s.
+- **Lessons, for later tasks:**
+  - Free models can disappear on a week's notice. Task 49's observability should alert on a run of `model_calls` errors per purpose; here nothing did, for six days.
+  - Chat has no fallback when query embedding fails. The full-text retriever needs no model and could answer alone in that case, with worse recall. Worth doing with the hybrid retriever's next change.
+  - A model id is stored with each vector, so a successor with the same space is a retag, not a re-embed. A model without that property would need a re-embed of every chunk (about 5,000 here).
+
+## Gate 3: each demo tenant answers 10 questions with correct citations and refuses 3 (2026-11-29)
+
+- **Questions,** picked and checked against the corpus files before the run, not taken from the Task 22 and 23 sets that the thresholds and the reranker were chosen on:
+  - `en` (Kubernetes docs): 10 written for the gate, one per page, each answer checked to be in its page: ResourceQuota rejections, Leases, PID limits, the default pull policy for `:latest`, graceful node shutdown settings, PostStart vs PreStop, DNS subdomain name rules, labels vs annotations, finalizers, label value length.
+  - `tr` (RAGTurk wiki): 10 of the dataset's own questions with its reference answers, sampled with a fixed seed, outside the Task 22 sample, one per article: 4 factual and 6 interpretation questions (multi-part).
+  - Unanswerable, all near misses checked absent from the corpus: `en` an Istio VirtualService, Argo CD, Amazon EBS gp3 sizes; `tr` Kapadokya's fairy chimneys, Pamukkale's travertines, Göbekli Tepe.
+- **Result: passed.**
+
+  | | Cited the expected document | Answer correct, read by hand | Refused exactly, no citations |
+  |---|---|---|---|
+  | `en` | 10 / 10 | 10 / 10 | 3 / 3 |
+  | `tr` | 10 / 10 | 9 / 10, 1 partial | 3 / 3 |
+
+- **The partial one:** Arecibo, a three-part question (research, operational problems, similar instruments). The Turkish article describes none of the first two; they appear only as English headline titles in its publications list, which the dataset's reference answer was written from. The answer gave what the text says, cited it, and then added the no-answer sentence for the rest. That is honest, but a reply that answers and then says it found nothing reads oddly. The prompt should say how to answer a question the sources only partly cover; for Phase 4's prompt work.
+- **Cost and time:** $0.011 for the 26 questions (answers $0.0083, reranking $0.0026, embedding free). An answer took 2.95 s median, 4.5 s at most; a refusal 1.35 s. Göbekli Tepe was refused by the relevance gate (Task 22) without an answer-model call, in 0.2 s.
