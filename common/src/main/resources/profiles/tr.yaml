@@ -1,5 +1,5 @@
 # Everything language-specific lives here; Java code only sees the profile id ("tr").
-embedding-model: nvidia/nemotron-3-embed-1b:free
+embedding-model: nvidia/nemotron-3.5-embed-1b:free
 embedding-dimensions: 2048   # must match the model's index (V4: halfvec(2048))
 reranker: cohere/rerank-5-fast   # measured on the demo tenant: docs/decisions.md, Task 23
 chunk:
