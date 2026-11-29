@@ -1,0 +1,10 @@
+tenant: demo-sample
+profile: en
+corpus: sample
+cases:
+  - id: typo
+    type: lookup
+    language: en
+    question: q
+    answer: a
+    expectd: [{file: jobs.md}]

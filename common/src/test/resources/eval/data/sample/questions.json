@@ -1,0 +1,4 @@
+[
+  {"file": "kulup.md", "question": "Kulüp ne zaman kuruldu?", "answer": "1930 yılında.", "category": "FACTUAL", "related_chunk_ids": ["c0001"]},
+  {"file": "kulup.md", "question": "Kulübün iç saha maçları nerede oynanır?", "answer": "Şehir stadyumunda.", "category": "FACTUAL", "related_chunk_ids": ["c0001"]}
+]

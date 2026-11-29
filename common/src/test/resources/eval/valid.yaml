@@ -1,0 +1,29 @@
+tenant: demo-sample
+profile: en
+corpus: sample
+cases:
+  - id: jobs-retry
+    type: lookup
+    language: en
+    question: How many times does a Job retry a failed Pod by default?
+    answer: 6 times (backoffLimit).
+    expected:
+      - file: jobs.md
+        quote: The backoffLimit defaults to 6 retries.   # wrapped over two lines in the file
+  - id: job-vs-pod
+    type: comparison
+    language: en
+    question: How does a Job relate to a Pod?
+    answer: A Job runs Pods and retries failed ones; a Pod is the unit that runs containers.
+    expected:
+      - file: jobs.md
+      - file: pods.md
+        quote: smallest deployable unit
+  - id: kulup-kurulus
+    type: lookup
+    language: tr
+    ragturk: {file: kulup.md, n: 1}
+  - id: swarm
+    type: unanswerable
+    language: en
+    question: How do I configure Docker Swarm overlay networks?

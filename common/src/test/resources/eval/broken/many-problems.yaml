@@ -1,0 +1,47 @@
+# every case is wrong in its own way; the loader must report all of them at once
+tenant: demo-sample
+profile: en
+corpus: sample
+cases:
+  - id: Bad_Id
+    type: lookup
+    language: en
+    question: q
+    answer: a
+    expected: [{file: jobs.md}]
+  - id: no-type
+    language: en
+    question: q
+    answer: a
+    expected: [{file: jobs.md}]
+  - id: no-language
+    type: lookup
+    question: q
+    answer: a
+    expected: [{file: jobs.md}]
+  - id: no-answer
+    type: lookup
+    language: en
+    question: q
+    expected: [{file: jobs.md}]
+  - id: no-expected
+    type: multi-step
+    language: en
+    question: q
+    answer: a
+  - id: unanswerable-with-answer
+    type: unanswerable
+    language: en
+    question: q
+    answer: a
+  - id: ragturk-with-question
+    type: lookup
+    language: tr
+    question: q
+    ragturk: {file: kulup.md, n: 1}
+  - id: no-expected
+    type: lookup
+    language: en
+    question: q
+    answer: a
+    expected: [{file: jobs.md, quote: "  "}]

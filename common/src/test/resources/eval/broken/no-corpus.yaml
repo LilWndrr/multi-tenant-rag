@@ -1,0 +1,8 @@
+tenant: demo-sample
+profile: en
+corpus: not-downloaded
+cases:
+  - id: a
+    type: unanswerable
+    language: en
+    question: q

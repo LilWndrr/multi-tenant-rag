@@ -1,0 +1,118 @@
+package com.example.common.eval;
+
+import org.junit.jupiter.api.Test;
+
+import java.net.URISyntaxException;
+import java.nio.file.Path;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+// Fixtures: a three-file corpus and a questions.json in the dataset's shape under eval/data/sample, made up for the
+// test, so it runs without the downloaded demo data
+class EvalSetsTest {
+
+    private static Path resource(String name) {
+        try {
+            return Path.of(EvalSetsTest.class.getResource("/eval/" + name).toURI());
+        } catch (URISyntaxException e) {
+            throw new IllegalStateException(e);
+        }
+    }
+
+    private static final Path DATA = resource("data");
+
+    @Test
+    void aValidSet_loads_withEveryTypeAndBothKindsOfCase() {
+        EvalSet set = EvalSets.load(resource("valid.yaml"), DATA);
+
+        assertThat(set.tenant()).isEqualTo("demo-sample");
+        assertThat(set.profile()).isEqualTo("en");
+        assertThat(set.cases()).extracting(EvalSet.Case::id)
+                .containsExactly("jobs-retry", "job-vs-pod", "kulup-kurulus", "swarm");
+        assertThat(set.cases()).extracting(EvalSet.Case::type).containsExactly(
+                EvalSet.Type.LOOKUP, EvalSet.Type.COMPARISON, EvalSet.Type.LOOKUP, EvalSet.Type.UNANSWERABLE);
+        assertThat(set.cases().get(1).expected()).extracting(EvalSet.Passage::file).containsExactly("jobs.md", "pods.md");
+    }
+
+    // the dataset's text is filled in at load time, so it never has to be committed
+    @Test
+    void aDatasetReference_getsItsQuestionAnswerAndFileFromTheDataset() {
+        EvalSet.Case c = EvalSets.load(resource("valid.yaml"), DATA).cases().get(2);
+
+        assertThat(c.question()).isEqualTo("Kulüp ne zaman kuruldu?");
+        assertThat(c.answer()).isEqualTo("1930 yılında.");
+        assertThat(c.expected()).containsExactly(new EvalSet.Passage("kulup.md", null));
+        assertThat(c.answerable()).isTrue();
+    }
+
+    @Test
+    void anUnanswerableCase_expectsNothing() {
+        EvalSet.Case c = EvalSets.load(resource("valid.yaml"), DATA).cases().get(3);
+
+        assertThat(c.answerable()).isFalse();
+        assertThat(c.answer()).isNull();
+        assertThat(c.expected()).isEmpty();
+    }
+
+    // parse needs no corpus: the dataset question stays a reference until load
+    @Test
+    void parse_checksTheFileAlone() {
+        EvalSet set = EvalSets.parse(resource("valid.yaml"));
+
+        assertThat(set.cases().get(2).question()).isNull();
+        assertThat(set.cases().get(2).ragturk()).isEqualTo(new EvalSet.DatasetRef("kulup.md", 1));
+    }
+
+    // one run shows every mistake, not one per fix
+    @Test
+    void everyStructuralProblem_isReported_atOnce() {
+        assertThatThrownBy(() -> EvalSets.parse(resource("broken/many-problems.yaml")))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageStartingWith("many-problems.yaml: 9 problem(s)")
+                .hasMessageContaining("Bad_Id: id is missing or not lowercase")
+                .hasMessageContaining("no-type: type is missing")
+                .hasMessageContaining("no-language: language is missing")
+                .hasMessageContaining("no-answer: answer is missing")
+                .hasMessageContaining("no-expected: expected is missing")
+                .hasMessageContaining("unanswerable-with-answer: an unanswerable case has no answer")
+                .hasMessageContaining("ragturk-with-question: a ragturk case takes its question")
+                .hasMessageContaining("no-expected: id is used twice")
+                .hasMessageContaining("an expected quote is blank");
+    }
+
+    @Test
+    void aMisspelledKey_failsToParse() {
+        assertThatThrownBy(() -> EvalSets.parse(resource("broken/typo.yaml")))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("typo.yaml: cannot parse")
+                .hasMessageContaining("expectd");
+    }
+
+    @Test
+    void againstTheCorpus_missingFilesWrongQuotesAndUnknownDatasetQuestions_areReported() {
+        assertThatThrownBy(() -> EvalSets.load(resource("broken/not-in-corpus.yaml"), DATA))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageStartingWith("not-in-corpus.yaml: 4 problem(s)")
+                .hasMessageContaining("missing-file: expected file services.md is not in the corpus")
+                .hasMessageContaining("wrong-quote: the quote is not in jobs.md")
+                .hasMessageContaining("outside-the-corpus: expected file ../questions.json is not in the corpus")
+                .hasMessageContaining("no-such-dataset-question: the dataset has 2 questions for kulup.md, not 3");
+    }
+
+    @Test
+    void aCorpusThatIsNotDownloaded_saysHowToGetIt() {
+        assertThatThrownBy(() -> EvalSets.load(resource("broken/no-corpus.yaml"), DATA))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("corpus not found")
+                .hasMessageContaining("./demo/seed.sh");
+    }
+
+    @Test
+    void quotes_compareWithLineBreaksAndSpacesNormalised() {
+        assertThat(EvalSets.normalise("  The backoffLimit defaults to\n6   retries.\n"))
+                .isEqualTo("The backoffLimit defaults to 6 retries.");
+        assertThat(List.of("a\tb", "a \n b", "a  b")).allSatisfy(s -> assertThat(EvalSets.normalise(s)).isEqualTo("a b"));
+    }
+}

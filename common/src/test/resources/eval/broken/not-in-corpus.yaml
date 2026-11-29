@@ -1,0 +1,27 @@
+# valid on its own; wrong against the corpus
+tenant: demo-sample
+profile: en
+corpus: sample
+cases:
+  - id: missing-file
+    type: lookup
+    language: en
+    question: q
+    answer: a
+    expected: [{file: services.md}]
+  - id: wrong-quote
+    type: lookup
+    language: en
+    question: q
+    answer: a
+    expected: [{file: jobs.md, quote: The backoffLimit defaults to 7 retries.}]
+  - id: outside-the-corpus
+    type: lookup
+    language: en
+    question: q
+    answer: a
+    expected: [{file: ../questions.json}]
+  - id: no-such-dataset-question
+    type: lookup
+    language: tr
+    ragturk: {file: kulup.md, n: 3}
