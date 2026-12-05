@@ -1,0 +1,363 @@
+# Evaluation set for the Kubernetes docs tenant (eval/README.md). Kubernetes documentation, CC BY 4.0,
+# © The Kubernetes Authors: quotes are from the Concepts pages at the commit pinned in demo/README.md.
+# Written for Task 29 and checked against the pages; the Gate 3 cases are reused. Questions from Tasks 22 and 23,
+# which the relevance thresholds and the reranker were chosen on, are left out.
+tenant: demo-kubernetes-docs
+profile: en
+corpus: kubernetes-docs
+cases:
+
+  # --- lookup: one fact from one passage -------------------------------------------------------------------------
+
+  - id: quota-rejection
+    type: lookup
+    language: en
+    question: What happens when creating a resource would exceed a namespace's ResourceQuota?
+    answer: The request is rejected with HTTP 403 Forbidden, with a message naming the violated constraint.
+    expected:
+      - file: concepts-policy-resource-quotas.md
+        quote: status code `403 Forbidden`
+
+  - id: lease-uses
+    type: lookup
+    language: en
+    question: What are Leases used for in Kubernetes?
+    answer: Node heartbeats and component leader election.
+    expected:
+      - file: concepts-architecture-leases.md
+        quote: such as node heartbeats and component-level leader election
+
+  - id: pod-pid-limit
+    type: lookup
+    language: en
+    question: How can I limit the number of process IDs that Pods on a node can use?
+    answer: Set the kubelet's --pod-max-pids flag or PodPidsLimit in the kubelet configuration.
+    expected:
+      - file: concepts-policy-pid-limiting.md
+        quote: --pod-max-pids
+
+  - id: latest-pull-policy
+    type: lookup
+    language: en
+    question: If I leave out imagePullPolicy and the image tag is :latest, which pull policy is used?
+    answer: Always.
+    expected:
+      - file: concepts-containers-images.md
+        quote: "`:latest`, `imagePullPolicy` is automatically set to `Always`."
+
+  - id: graceful-shutdown-settings
+    type: lookup
+    language: en
+    question: Which kubelet settings control graceful node shutdown?
+    answer: shutdownGracePeriod and shutdownGracePeriodCriticalPods.
+    expected:
+      - file: concepts-cluster-administration-node-shutdown.md
+        quote: "`shutdownGracePeriod` and `shutdownGracePeriodCriticalPods`, are set to zero"
+
+  - id: dns-subdomain-rules
+    type: lookup
+    language: en
+    question: What are the rules for a DNS subdomain name for a Kubernetes object?
+    answer: At most 253 characters, lowercase alphanumerics, '-' or '.', starting and ending with an alphanumeric.
+    expected:
+      - file: concepts-overview-working-with-objects-names.md
+        quote: contain no more than 253 characters
+
+  - id: finalizer-on-delete
+    type: lookup
+    language: en
+    question: What does a finalizer do when I delete an object?
+    answer: The object gets a deletionTimestamp and is kept until all its finalizers are removed.
+    expected:
+      - file: concepts-overview-working-with-objects-finalizers.md
+        quote: deletionTimestamp
+
+  - id: label-value-length
+    type: lookup
+    language: en
+    question: How long can a label value be?
+    answer: 63 characters or less.
+    expected:
+      - file: concepts-overview-working-with-objects-labels.md
+        quote: must be 63 characters or less (can be empty)
+
+  - id: cronjob-forbid
+    type: lookup
+    language: en
+    question: What does concurrencyPolicy Forbid do on a CronJob?
+    answer: If the previous run hasn't finished when the next is due, the CronJob skips the new run.
+    expected:
+      - file: concepts-workloads-controllers-cron-jobs.md
+        quote: previous Job run hasn't finished yet, the CronJob skips the new Job run
+
+  - id: cronjob-history-defaults
+    type: lookup
+    language: en
+    question: By default, how many successful and failed finished Jobs does a CronJob keep?
+    answer: 3 successful and 1 failed.
+    expected:
+      - file: concepts-workloads-controllers-cron-jobs.md
+        quote: jobs to keep. The default value is `3`.
+
+  - id: qos-classes
+    type: lookup
+    language: en
+    question: What are the Pod QoS classes?
+    answer: Guaranteed, Burstable and BestEffort.
+    expected:
+      - file: concepts-workloads-pods-pod-qos.md
+        quote: QoS classes are `Guaranteed`, `Burstable`, and `BestEffort`.
+
+  - id: pdb-limits
+    type: lookup
+    language: en
+    question: What does a PodDisruptionBudget limit?
+    answer: How many Pods of a replicated application can be down at the same time from voluntary disruptions.
+    expected:
+      - file: concepts-workloads-pods-disruptions.md
+        quote: A PDB limits the number of Pods of a replicated application that are down simultaneously
+
+  - id: static-pods-manager
+    type: lookup
+    language: en
+    question: What manages static Pods?
+    answer: The kubelet on that node, directly, without the API server observing them.
+    expected:
+      - file: concepts-workloads-pods-static-pods.md
+        quote: are managed directly by the kubelet daemon on a specific node
+
+  - id: ephemeral-container-limits
+    type: lookup
+    language: en
+    question: Can an ephemeral container have ports or resource settings?
+    answer: No. Ephemeral containers may not have ports, and setting resources is disallowed.
+    expected:
+      - file: concepts-workloads-pods-ephemeral-containers.md
+        quote: Ephemeral containers may not have ports
+
+  - id: endpointslice-size
+    type: lookup
+    language: en
+    question: How many endpoints does an EndpointSlice hold at most by default?
+    answer: 100.
+    expected:
+      - file: concepts-services-networking-endpoint-slices.md
+        quote: more than 100 endpoints each
+
+  - id: storageclass-reclaim-default
+    type: lookup
+    language: en
+    question: What reclaim policy do dynamically provisioned volumes get if the StorageClass sets none?
+    answer: Delete.
+    expected:
+      - file: concepts-storage-storage-classes.md
+        quote: StorageClass object is created, it will default to `Delete`.
+
+  - id: readwriteoncepod
+    type: lookup
+    language: en
+    question: What does the ReadWriteOncePod access mode mean?
+    answer: The volume can be mounted read-write by a single Pod in the whole cluster.
+    expected:
+      - file: concepts-storage-persistent-volumes.md
+        quote: the volume can be mounted as read-write by a single Pod
+
+  - id: secrets-unencrypted
+    type: lookup
+    language: en
+    question: Are Secrets encrypted at rest by default?
+    answer: No, they are stored unencrypted in the API server's data store (etcd) by default.
+    expected:
+      - file: concepts-configuration-secret.md
+        quote: stored unencrypted in the API server's underlying data store
+
+  - id: pod-security-levels
+    type: lookup
+    language: en
+    question: What are the levels of the Pod Security Standards?
+    answer: Privileged, Baseline and Restricted.
+    expected:
+      - file: concepts-security-pod-security-standards.md
+        quote: Minimally restrictive policy which prevents known privilege escalations.
+
+  - id: sidecar-declaration
+    type: lookup
+    language: en
+    question: How do you declare a sidecar container in a Pod?
+    answer: As an init container with restartPolicy set to Always.
+    expected:
+      - file: concepts-workloads-pods-sidecar-containers.md
+        quote: "with `restartPolicy: Always`. Kubernetes treats such containers as sidecars"
+
+  - id: memory-eviction-threshold
+    type: lookup
+    language: en
+    question: What is the kubelet's default hard eviction threshold for available memory on Linux nodes?
+    answer: memory.available below 100Mi.
+    expected:
+      - file: concepts-scheduling-eviction-node-pressure-eviction.md
+        quote: memory.available<100Mi
+
+  - id: topology-max-skew
+    type: lookup
+    language: en
+    question: What does maxSkew mean in a topology spread constraint?
+    answer: The degree to which Pods may be unevenly distributed; it must be greater than zero.
+    expected:
+      - file: concepts-scheduling-eviction-topology-spread-constraints.md
+        quote: describes the degree to which Pods may be unevenly distributed
+
+  - id: ingress-needs-controller
+    type: lookup
+    language: en
+    question: Is creating an Ingress resource enough to route traffic?
+    answer: No, the cluster must also run an Ingress controller.
+    expected:
+      - file: concepts-services-networking-ingress.md
+        quote: You must have an
+
+  # --- comparison: two things side by side ----------------------------------------------------------------------
+
+  - id: poststart-vs-prestop
+    type: comparison
+    language: en
+    question: What is the difference between the PostStart and PreStop container hooks?
+    answer: PostStart runs right after the container is created, alongside its ENTRYPOINT; PreStop runs before the container is terminated and must finish before it is stopped.
+    expected:
+      - file: concepts-containers-container-lifecycle-hooks.md
+        quote: This hook is executed immediately after a container is created.
+
+  - id: labels-vs-annotations
+    type: comparison
+    language: en
+    question: How do labels differ from annotations?
+    answer: Labels identify and select objects; annotations hold non-identifying metadata and are not used for selection.
+    expected:
+      - file: concepts-overview-working-with-objects-annotations.md
+        quote: attach arbitrary non-identifying metadata
+      - file: concepts-overview-working-with-objects-labels.md
+
+  - id: deployment-vs-replicaset
+    type: comparison
+    language: en
+    question: Should I create ReplicaSets directly or use Deployments, and why?
+    answer: Use Deployments; they manage ReplicaSets and add declarative updates, so ReplicaSets are rarely created directly.
+    expected:
+      - file: concepts-workloads-controllers-replicaset.md
+        quote: we recommend using Deployments instead of directly using ReplicaSets
+
+  - id: clusterip-vs-nodeport
+    type: comparison
+    language: en
+    question: How does a ClusterIP Service differ from a NodePort Service?
+    answer: ClusterIP is reachable only inside the cluster (the default); NodePort also exposes the Service on each node's IP at a static port.
+    expected:
+      - file: concepts-services-networking-service.md
+        quote: Exposes the Service on each Node's IP at a static port
+
+  - id: resourcequota-vs-limitrange
+    type: comparison
+    language: en
+    question: What is the difference between a ResourceQuota and a LimitRange?
+    answer: A ResourceQuota caps the aggregate resource use of a namespace; a LimitRange constrains and defaults the requests and limits of individual Pods or containers.
+    expected:
+      - file: concepts-policy-resource-quotas.md
+        quote: aggregate resource consumption per namespace
+      - file: concepts-policy-limit-range.md
+        quote: A _LimitRange_ provides constraints that can
+
+  - id: ephemeral-vs-persistent-volumes
+    type: comparison
+    language: en
+    question: How do ephemeral volumes differ from persistent volumes in their lifetime?
+    answer: Ephemeral volumes are created and deleted with the Pod; persistent volumes exist independently of any Pod.
+    expected:
+      - file: concepts-storage-ephemeral-volumes.md
+        quote: follow the Pod's lifetime and get created and deleted along with the
+      - file: concepts-storage-persistent-volumes.md
+
+  # --- multi-step: facts combined -------------------------------------------------------------------------------
+
+  - id: guaranteed-eviction-order
+    type: multi-step
+    language: en
+    question: If every container in a Pod has CPU and memory limits equal to its requests, which QoS class does it get, and when is it evicted under node pressure?
+    answer: Guaranteed; it is evicted last, after BestEffort and Burstable Pods.
+    expected:
+      - file: concepts-workloads-pods-pod-qos.md
+        quote: Kubernetes will first evict `BestEffort` Pods running on that Node
+
+  - id: cronjob-cleanup
+    type: multi-step
+    language: en
+    question: A CronJob runs every minute. How do I keep its finished Jobs from piling up?
+    answer: Lower successfulJobsHistoryLimit and failedJobsHistoryLimit on the CronJob, or set ttlSecondsAfterFinished on its Jobs so they are deleted after finishing.
+    expected:
+      - file: concepts-workloads-controllers-cron-jobs.md
+        quote: how many completed and failed Jobs should be kept
+      - file: concepts-workloads-controllers-ttlafterfinished.md
+        quote: TTL (time to live) mechanism to limit the lifetime of Job objects
+
+  - id: own-memory-limit
+    type: multi-step
+    language: en
+    question: How can a container read its own memory limit without calling the Kubernetes API?
+    answer: Through the downward API, exposing resource limits.memory as an environment variable or a file.
+    expected:
+      - file: concepts-workloads-pods-downward-api.md
+        quote: "`resource: limits.memory`"
+
+  - id: limitrange-default-limit
+    type: multi-step
+    language: en
+    question: A container sets a CPU request but no limit, in a namespace whose LimitRange has a default CPU limit. What happens when the Pod is created?
+    answer: The LimitRange admission controller applies the default limit to the container.
+    expected:
+      - file: concepts-policy-limit-range.md
+        quote: the LimitRange admission controller applies default request and limit values
+
+  - id: preempt-for-priority
+    type: multi-step
+    language: en
+    question: A high-priority Pod cannot be scheduled because the nodes are full. What can the scheduler do about it?
+    answer: Preempt, that is evict, lower-priority Pods to make room for it.
+    expected:
+      - file: concepts-scheduling-eviction-pod-priority-preemption.md
+        quote: scheduler tries to preempt (evict) lower priority Pods
+
+  # --- unanswerable: near misses, checked absent from all 187 pages ----------------------------------------------
+
+  - id: istio-canary
+    type: unanswerable
+    language: en
+    question: How do I write an Istio VirtualService that routes 10% of traffic to a canary?
+
+  - id: argo-cd-sync
+    type: unanswerable
+    language: en
+    question: How do I set up Argo CD to sync my manifests from a Git repository?
+
+  - id: ebs-gp3-size
+    type: unanswerable
+    language: en
+    question: What is the maximum size of an Amazon EBS gp3 volume?
+
+  - id: kompose-convert
+    type: unanswerable
+    language: en
+    question: How do I convert a Docker Compose file to Kubernetes manifests with Kompose?
+
+  - id: docker-desktop-kubernetes
+    type: unanswerable
+    language: en
+    question: How do I turn on the Kubernetes cluster built into Docker Desktop?
+
+  - id: eksctl-create
+    type: unanswerable
+    language: en
+    question: Which eksctl command creates an EKS cluster with managed node groups?
+
+  - id: velero-backup
+    type: unanswerable
+    language: en
+    question: How do I back up a namespace with Velero?
