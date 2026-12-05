@@ -1,0 +1,114 @@
+# Evaluation set for the RAGTurk wiki tenant (eval/README.md).
+# RAGTurk is CC BY-NC-SA 4.0, share-alike, so its questions are referenced (ragturk: {file, n}) and filled in at load
+# time from demo/data/ragturk-wiki/questions.json; none of its text is in this file. The rt- cases were drawn with a
+# fixed seed (29), one per article, outside the Task 22 sample, from answers whose words and numbers are found in the
+# article body (not only in its lists of publication titles, which Gate 3's Arecibo answer came from), and their types
+# were read and set by hand. Gate 3's questions are kept, except Arecibo's.
+# The own- cases are ours: comparisons across articles, and unanswerable near misses checked absent from all 300.
+tenant: demo-ragturk-wiki
+profile: tr
+corpus: ragturk-wiki
+cases:
+
+  # --- lookup: one fact (RAGTurk) --------------------------------------------------------------------------
+
+  - {id: rt-klim-aktivizmi, type: lookup, language: tr, ragturk: {file: _klim_aktivizmi.md, n: 1}}
+  - {id: rt-burla-nehri, type: lookup, language: tr, ragturk: {file: Burla_Nehri.md, n: 1}}
+  - {id: rt-cd, type: lookup, language: tr, ragturk: {file: CD.md, n: 1}}
+  - {id: rt-g-len-dernekpazar, type: lookup, language: tr, ragturk: {file: G_len__Dernekpazar_.md, n: 1}}
+  - {id: rt-glokom, type: lookup, language: tr, ragturk: {file: Glokom.md, n: 1}}
+  - {id: rt-gordana-kui, type: lookup, language: tr, ragturk: {file: Gordana_Kui_.md, n: 1}}
+  - {id: rt-james-tissot, type: lookup, language: tr, ragturk: {file: James_Tissot.md, n: 1}}
+  - {id: rt-michelle-c-chang, type: lookup, language: tr, ragturk: {file: Michelle_C__Chang.md, n: 1}}
+  - {id: rt-nigredo, type: lookup, language: tr, ragturk: {file: Nigredo.md, n: 1}}
+  - {id: rt-olgu-de-er-ayr-m, type: lookup, language: tr, ragturk: {file: Olgu_de_er_ayr_m_.md, n: 1}}
+  - {id: rt-parley, type: lookup, language: tr, ragturk: {file: Parley.md, n: 1}}
+  - {id: rt-s-o-bernardo-do-campo, type: lookup, language: tr, ragturk: {file: S_o_Bernardo_do_Campo.md, n: 1}}
+  - {id: rt-serpil-odaba, type: lookup, language: tr, ragturk: {file: Serpil_Odaba__.md, n: 1}}
+  - {id: rt-ta-kesen-bayburt, type: lookup, language: tr, ragturk: {file: Ta_kesen__Bayburt.md, n: 2}}
+  - {id: rt-tavuk, type: lookup, language: tr, ragturk: {file: Tavuk.md, n: 1}}
+  - {id: rt-turksom-asker-e-itim-ss, type: lookup, language: tr, ragturk: {file: TURKSOM_Asker__E_itim__ss_.md, n: 1}}
+  - {id: rt-zen, type: lookup, language: tr, ragturk: {file: Zen.md, n: 1}}
+
+  # --- comparison (RAGTurk) --------------------------------------------------------------------------------
+
+  - {id: rt-hizmet, type: comparison, language: tr, ragturk: {file: Hizmet.md, n: 2}}
+  - {id: rt-kanada-da-y-ksek-renim, type: comparison, language: tr, ragturk: {file: Kanada_da_y_ksek__renim.md, n: 2}}
+  - {id: rt-opiliones, type: comparison, language: tr, ragturk: {file: Opiliones.md, n: 2}}
+
+  # --- multi-step: several facts combined (RAGTurk) --------------------------------------------------------
+
+  - {id: rt-2020-eurovision-ark-yar-mas-nda-moldova, type: multi-step, language: tr, ragturk: {file: 2020_Eurovision__ark__Yar__mas__nda_Moldova.md, n: 2}}
+  - {id: rt-2022-d-nya-u23-g-re-ampiyonas-kad-nlar-s, type: multi-step, language: tr, ragturk: {file: 2022_D_nya_U23_G_re___ampiyonas____Kad_nlar_serbes.md, n: 2}}
+  - {id: rt-2-may-s-1808, type: multi-step, language: tr, ragturk: {file: 2_May_s_1808.md, n: 2}}
+  - {id: rt-algol-de-i-eni, type: multi-step, language: tr, ragturk: {file: Algol_de_i_eni.md, n: 2}}
+  - {id: rt-didem-erol, type: multi-step, language: tr, ragturk: {file: Didem_Erol.md, n: 2}}
+  - {id: rt-dispatch, type: multi-step, language: tr, ragturk: {file: Dispatch.md, n: 2}}
+  - {id: rt-fresk, type: multi-step, language: tr, ragturk: {file: Fresk.md, n: 2}}
+  - {id: rt-i-adil, type: multi-step, language: tr, ragturk: {file: I__Adil.md, n: 2}}
+  - {id: rt-liechtenstein-alman-ulusal-hareketi, type: multi-step, language: tr, ragturk: {file: Liechtenstein_Alman_Ulusal_Hareketi.md, n: 2}}
+  - {id: rt-m-mtaz-yener, type: multi-step, language: tr, ragturk: {file: M_mtaz_Yener.md, n: 2}}
+  - {id: rt-mario-hermoso, type: multi-step, language: tr, ragturk: {file: Mario_Hermoso.md, n: 2}}
+  - {id: rt-sokak-k-z-irma-m-zikal, type: multi-step, language: tr, ragturk: {file: Sokak_K_z__Irma__m_zikal_.md, n: 2}}
+
+  # --- comparison across articles (ours; expected files only, no quotes, so no dataset text) --------------------
+
+  - id: own-eurovision-selection
+    type: comparison
+    language: tr
+    question: Moldova 2020'de, Hollanda 2021'de ve Birleşik Krallık 2023'te Eurovision temsilcisini hangi yöntemle belirledi?
+    answer: Üçü de Görevlendirme yöntemiyle, yani yayıncının doğrudan seçmesiyle belirledi.
+    expected:
+      - file: 2020_Eurovision__ark__Yar__mas__nda_Moldova.md
+      - file: 2021_Eurovision__ark__Yar__mas__nda_Hollanda.md
+      - file: 2023_Eurovision__ark__Yar__mas__nda_Birle_ik_Krall.md
+
+  - id: own-eurovision-first-entry
+    type: comparison
+    language: tr
+    question: Hollanda ve Birleşik Krallık Eurovision'a ilk kez hangi yıllarda katıldı, hangisi daha önce katıldı?
+    answer: Hollanda 1956'da, Birleşik Krallık 1957'de; Hollanda bir yıl önce katıldı.
+    expected:
+      - file: 2021_Eurovision__ark__Yar__mas__nda_Hollanda.md
+      - file: 2023_Eurovision__ark__Yar__mas__nda_Birle_ik_Krall.md
+
+  - id: own-wrestling-venues
+    type: comparison
+    language: tr
+    question: 2022 Dünya U23 Güreş Şampiyonası kadınlar serbest 57 kg ile 2023 Dünya Güreş Şampiyonası kadınlar serbest 53 kg müsabakaları nerede ve ne zaman yapıldı?
+    answer: 57 kg 20-21 Ekim 2022'de İspanya'nın Pontevedra kentinde, 53 kg 20-21 Eylül 2023'te Sırbistan'ın Belgrad kentinde.
+    expected:
+      - file: 2022_D_nya_U23_G_re___ampiyonas____Kad_nlar_serbes.md
+      - file: 2023_D_nya_G_re___ampiyonas____Kad_nlar_serbest_53.md
+
+  # --- unanswerable: near misses, checked absent from all 300 articles (ours) ------------------------------------
+
+  - id: own-kapadokya
+    type: unanswerable
+    language: tr
+    question: Kapadokya'daki peri bacaları nasıl oluştu?
+
+  - id: own-pamukkale
+    type: unanswerable
+    language: tr
+    question: Pamukkale travertenleri nasıl oluşur?
+
+  - id: own-gobekli-tepe
+    type: unanswerable
+    language: tr
+    question: Göbekli Tepe ne zaman ve kim tarafından keşfedildi?
+
+  - id: own-safranbolu
+    type: unanswerable
+    language: tr
+    question: Safranbolu evleri neden UNESCO Dünya Mirası Listesi'ne alındı?
+
+  - id: own-sumela
+    type: unanswerable
+    language: tr
+    question: Sümela Manastırı hangi yüzyılda inşa edildi?
+
+  - id: own-zeugma
+    type: unanswerable
+    language: tr
+    question: Zeugma mozaikleri hangi müzede sergileniyor?
