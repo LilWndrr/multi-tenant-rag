@@ -10,7 +10,7 @@ import java.util.regex.Pattern;
 
 // How well one ranked list of chunks covers a case's expected passages (docs/decisions.md, Task 30).
 //   a hit:      a chunk from the passage's file that contains its quote (spaces normalised), or any chunk of the file
-//               when the passage has no quote
+//               when the passage has no quote; an alternative (or) counts as the passage itself
 //   Recall@k:   the share of expected passages with a hit in the first k chunks
 //   RR:         1 / the position of the first hit, 0 without one (averaged over cases: MRR)
 //   nDCG@k:     a chunk gains 1 when it is the first hit for a passage, 0 otherwise (a second chunk of an already found
@@ -70,7 +70,12 @@ public record RetrievalScore(double[] recallAt, double reciprocalRank, double nd
         return new RetrievalScore(recall, reciprocalRank, dcg / ideal);
     }
 
+    // the passage itself, or one of its alternatives
     static boolean matches(RetrievedChunk chunk, EvalSet.Passage passage) {
+        return matchesOne(chunk, passage) || passage.or().stream().anyMatch(other -> matchesOne(chunk, other));
+    }
+
+    private static boolean matchesOne(RetrievedChunk chunk, EvalSet.Passage passage) {
         if (!passage.file().equals(chunk.fileName())) {
             return false;
         }

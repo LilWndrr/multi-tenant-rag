@@ -8,6 +8,8 @@
 tenant: demo-ragturk-wiki
 profile: tr
 corpus: ragturk-wiki
+# A run below these fails (eval/README.md). Measured 2026-12-07: 0.97, 0.97, 0.94, 1.00, 0.00
+thresholds: {recall: 0.91, mrr: 0.91, correct: 0.85, refused: 0.83, hallucinated: 0.05}
 cases:
 
   # --- lookup: one fact (RAGTurk) --------------------------------------------------------------------------

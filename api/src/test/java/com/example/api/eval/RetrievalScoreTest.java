@@ -101,6 +101,20 @@ class RetrievalScoreTest {
         assertThat(s.ndcg()).isCloseTo(1 / (1 + 1 / log2(3)), within(1e-9));
     }
 
+    // docs often state a fact twice: any of the places is as good, and finding two of them is still one fact found
+    @Test
+    void anAlternative_countsAsThePassage_once() {
+        EvalSet.Passage either = new EvalSet.Passage("leases.md", "node heartbeats",
+                List.of(new EvalSet.Passage("nodes.md", "heartbeats use Leases")));
+        EvalSet.Passage second = new EvalSet.Passage("b.md", null);
+
+        RetrievalScore s = RetrievalScore.of(List.of(either, second),
+                List.of(chunk("nodes.md", "The heartbeats use Leases."), chunk("leases.md", "node heartbeats"), chunk("nodes.md", "other")));
+
+        assertThat(s.reciprocalRank()).isEqualTo(1.0);
+        assertThat(s.recallAt(3)).isEqualTo(0.5);
+    }
+
     // the relevance gate gave no sources: nothing found at any cut-off
     @Test
     void anEmptyList_scoresZero() {

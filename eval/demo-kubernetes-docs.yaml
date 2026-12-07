@@ -5,6 +5,8 @@
 tenant: demo-kubernetes-docs
 profile: en
 corpus: kubernetes-docs
+# A run below these fails (eval/README.md). Measured 2026-12-07: 1.00, 0.94, 0.94, 1.00, 0.00
+thresholds: {recall: 0.94, mrr: 0.88, correct: 0.85, refused: 0.85, hallucinated: 0.05}
 cases:
 
   # --- lookup: one fact from one passage -------------------------------------------------------------------------
@@ -235,6 +237,9 @@ cases:
     expected:
       - file: concepts-overview-working-with-objects-annotations.md
         quote: attach arbitrary non-identifying metadata
+        or:
+          - file: concepts-overview-working-with-objects-annotations.md
+            quote: annotations are not used to identify and select objects
       - file: concepts-overview-working-with-objects-labels.md
 
   - id: deployment-vs-replicaset
@@ -263,6 +268,11 @@ cases:
     expected:
       - file: concepts-policy-resource-quotas.md
         quote: aggregate resource consumption per namespace
+        or:
+          - file: concepts-policy-resource-quotas.md
+            quote: the quota system tracks usage
+          - file: concepts-policy.md
+            quote: limit resource consumption for a namespace
       - file: concepts-policy-limit-range.md
         quote: A _LimitRange_ provides constraints that can
 
@@ -274,7 +284,13 @@ cases:
     expected:
       - file: concepts-storage-ephemeral-volumes.md
         quote: follow the Pod's lifetime and get created and deleted along with the
+        or:
+          - file: concepts-storage-volumes.md
+            quote: types have a lifetime linked to a specific Pod
       - file: concepts-storage-persistent-volumes.md
+        or:
+          - file: concepts-storage-volumes.md
+            quote: exist beyond the lifetime of any individual Pod
 
   # --- multi-step: facts combined -------------------------------------------------------------------------------
 
@@ -286,6 +302,9 @@ cases:
     expected:
       - file: concepts-workloads-pods-pod-qos.md
         quote: Kubernetes will first evict `BestEffort` Pods running on that Node
+        or:
+          - file: concepts-scheduling-eviction-node-pressure-eviction.md
+            quote: "`Guaranteed` pods and `Burstable` pods where the usage is less than requests"
 
   - id: cronjob-cleanup
     type: multi-step
@@ -297,6 +316,9 @@ cases:
         quote: how many completed and failed Jobs should be kept
       - file: concepts-workloads-controllers-ttlafterfinished.md
         quote: TTL (time to live) mechanism to limit the lifetime of Job objects
+        or:
+          - file: concepts-workloads-controllers-job.md
+            quote: Another way to clean up finished Jobs
 
   - id: own-memory-limit
     type: multi-step
@@ -324,6 +346,11 @@ cases:
     expected:
       - file: concepts-scheduling-eviction-pod-priority-preemption.md
         quote: scheduler tries to preempt (evict) lower priority Pods
+        or:
+          - file: concepts-scheduling-eviction-pod-priority-preemption.md
+            quote: the scheduler tries to remove Pods with lower priority
+          - file: concepts-scheduling-eviction-pod-priority-preemption.md
+            quote: one or more lower priority Pods get evicted from the Node
 
   # --- unanswerable: near misses, checked absent from all 187 pages ----------------------------------------------
 

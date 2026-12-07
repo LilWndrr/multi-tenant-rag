@@ -1,0 +1,24 @@
+# alternatives and thresholds, each wrong in its own way
+tenant: demo-sample
+profile: en
+corpus: sample
+thresholds: {recall: 90, mrr: 0.8, correct: 0.85, refused: 1.0, hallucinated: 0.05}
+cases:
+  - id: nested
+    type: lookup
+    language: en
+    question: q
+    answer: a
+    expected:
+      - file: jobs.md
+        or:
+          - file: pods.md
+            or: [{file: jobs.md}]
+  - id: no-file
+    type: lookup
+    language: en
+    question: q
+    answer: a
+    expected:
+      - file: jobs.md
+        or: [{quote: x}]

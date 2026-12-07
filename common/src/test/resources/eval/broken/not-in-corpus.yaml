@@ -15,6 +15,12 @@ cases:
     question: q
     answer: a
     expected: [{file: jobs.md, quote: The backoffLimit defaults to 7 retries.}]
+  - id: wrong-alternative
+    type: lookup
+    language: en
+    question: q
+    answer: a
+    expected: [{file: jobs.md, or: [{file: pods.md, quote: not in there}]}]
   - id: outside-the-corpus
     type: lookup
     language: en

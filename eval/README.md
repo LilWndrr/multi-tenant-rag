@@ -39,6 +39,24 @@ cases:
   again or the chunker changes, which is what Phase 4 experiments with. A retrieved chunk is a hit if it comes from
   the file and, when a quote is given, contains it. Quotes are compared with line breaks and runs of spaces collapsed,
   so a quote can be copied from the Markdown file as it reads. Keep quotes short: the words that answer the question.
+- **Alternatives** (`or`): documentation often states a fact in more than one place. List the other places under the
+  passage, and any of them counts as finding it:
+
+  ```yaml
+  expected:
+    - file: concepts-workloads-controllers-ttlafterfinished.md
+      quote: TTL (time to live) mechanism to limit the lifetime of Job objects
+      or:
+        - file: concepts-workloads-controllers-job.md
+          quote: Another way to clean up finished Jobs
+  ```
+
+  The rule for adding one: it must state the whole fact, not touch on it. To find candidates, run
+  `scripts/eval-retrieval.sh` and read the chunks ranked above the expected one in `api/target/eval/*-retrieval.json`,
+  for every case and not only the failing ones; otherwise the labels drift toward whatever the system returns.
+- **Thresholds** (`thresholds`, optional): the scores a run must reach, or `scripts/eval-retrieval.sh` (`recall` at 6 and
+  `mrr`, after reranking) and `scripts/eval-answers.sh` (`correct`, `refused`, and at most `hallucinated`) fail. Raise
+  them when scores improve for good. Lower one only with the reason in the commit: that is accepting worse answers.
 - **Dataset references** (`ragturk`): the `n`-th question (from 1) that RAGTurk gives for that file, in the order of
   `demo/data/ragturk-wiki/questions.json`. The case gives only its id, type and language; the loader fills in the
   question, the answer and the file. The case's type is ours to set: RAGTurk's own categories (factual,

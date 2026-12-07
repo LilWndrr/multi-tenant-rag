@@ -12,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -77,17 +78,29 @@ public final class EvalSets {
             }
             for (EvalSet.Passage p : c.expected()) {
                 checkPassage(c.id(), files, p, problems);
+                for (EvalSet.Passage other : p.or()) {
+                    checkPassage(c.id(), files, other, problems);
+                }
             }
             resolved.add(c);
         }
         fail(file, problems);
-        return new EvalSet(set.tenant(), set.profile(), set.corpus(), List.copyOf(resolved));
+        return new EvalSet(set.tenant(), set.profile(), set.corpus(), set.thresholds(), List.copyOf(resolved));
     }
 
     private static void checkStructure(EvalSet set, List<String> problems) {
         require(set.tenant(), "tenant", problems);
         require(set.profile(), "profile", problems);
         require(set.corpus(), "corpus", problems);
+        if (set.thresholds() != null) {
+            EvalSet.Thresholds t = set.thresholds();
+            for (Double value : Arrays.asList(t.recall(), t.mrr(), t.correct(), t.refused(), t.hallucinated())) {
+                if (value == null || value < 0 || value > 1) {
+                    problems.add("thresholds needs recall, mrr, correct, refused and hallucinated, each 0 to 1");
+                    break;
+                }
+            }
+        }
         if (set.cases() == null || set.cases().isEmpty()) {
             problems.add("cases is missing or empty");
             return;
@@ -149,12 +162,22 @@ public final class EvalSets {
             return;
         }
         for (EvalSet.Passage p : c.expected()) {
-            if (p.file() == null || p.file().isBlank()) {
-                problems.add(at + ": an expected passage has no file");
+            checkFields(at, p, problems);
+            for (EvalSet.Passage other : p.or()) {
+                checkFields(at, other, problems);
+                if (!other.or().isEmpty()) {
+                    problems.add(at + ": an alternative can't have alternatives; list them all under one or");
+                }
             }
-            if (p.quote() != null && p.quote().isBlank()) {
-                problems.add(at + ": an expected quote is blank; leave it out to match the whole file");
-            }
+        }
+    }
+
+    private static void checkFields(String at, EvalSet.Passage p, List<String> problems) {
+        if (p.file() == null || p.file().isBlank()) {
+            problems.add(at + ": an expected passage has no file");
+        }
+        if (p.quote() != null && p.quote().isBlank()) {
+            problems.add(at + ": an expected quote is blank; leave it out to match the whole file");
         }
     }
 

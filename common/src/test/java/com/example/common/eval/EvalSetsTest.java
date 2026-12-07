@@ -36,6 +36,24 @@ class EvalSetsTest {
         assertThat(set.cases().get(1).expected()).extracting(EvalSet.Passage::file).containsExactly("jobs.md", "pods.md");
     }
 
+    @Test
+    void alternativesAndThresholds_load() {
+        EvalSet set = EvalSets.load(resource("valid.yaml"), DATA);
+
+        assertThat(set.cases().get(1).expected().getLast().or())
+                .containsExactly(new EvalSet.Passage("jobs.md", "A Job retries a failed Pod"));
+        assertThat(set.thresholds()).isEqualTo(new EvalSet.Thresholds(0.9, 0.8, 0.85, 1.0, 0.05));
+    }
+
+    @Test
+    void brokenAlternativesAndThresholds_areReported() {
+        assertThatThrownBy(() -> EvalSets.parse(resource("broken/alternatives.yaml")))
+                .hasMessageStartingWith("alternatives.yaml: 3 problem(s)")
+                .hasMessageContaining("thresholds needs recall, mrr, correct, refused and hallucinated, each 0 to 1")
+                .hasMessageContaining("nested: an alternative can't have alternatives")
+                .hasMessageContaining("no-file: an expected passage has no file");
+    }
+
     // the dataset's text is filled in at load time, so it never has to be committed
     @Test
     void aDatasetReference_getsItsQuestionAnswerAndFileFromTheDataset() {
@@ -94,7 +112,8 @@ class EvalSetsTest {
     void againstTheCorpus_missingFilesWrongQuotesAndUnknownDatasetQuestions_areReported() {
         assertThatThrownBy(() -> EvalSets.load(resource("broken/not-in-corpus.yaml"), DATA))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageStartingWith("not-in-corpus.yaml: 4 problem(s)")
+                .hasMessageStartingWith("not-in-corpus.yaml: 5 problem(s)")
+                .hasMessageContaining("wrong-alternative: the quote is not in pods.md")
                 .hasMessageContaining("missing-file: expected file services.md is not in the corpus")
                 .hasMessageContaining("wrong-quote: the quote is not in jobs.md")
                 .hasMessageContaining("outside-the-corpus: expected file ../questions.json is not in the corpus")

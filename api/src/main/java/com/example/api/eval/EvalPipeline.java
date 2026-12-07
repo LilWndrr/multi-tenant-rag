@@ -19,6 +19,7 @@ import java.util.UUID;
 public class EvalPipeline {
 
     static final int CANDIDATES = 20;
+    static final int ATTEMPTS = 3;
 
     private final HybridRetriever retriever;
     private final Reranker reranker;
@@ -72,7 +73,30 @@ public class EvalPipeline {
         lastQuestionAt = System.currentTimeMillis();
     }
 
+    // Chat keeps going when a model call fails: the reranker falls back to the retriever's order. Right for a user, wrong
+    // here: an outage would be scored as a quality drop. So a question whose embedding or reranking didn't succeed is
+    // tried again, and then the run stops: it couldn't evaluate, which is not the same as a low score.
     public Retrieved retrieve(EvalTenant tenant, String question) {
+        for (int attempt = 1; ; attempt++) {
+            long before = jdbc.sql("select coalesce(max(id), 0) from model_calls").query(Long.class).single();
+            Retrieved retrieved = retrieveOnce(tenant, question);
+            List<String> succeeded = jdbc.sql("select distinct purpose from model_calls "
+                            + "where id > :before and tenant_id = :tenant and status = 'ok'")
+                    .param("before", before).param("tenant", tenant.id()).query(String.class).list();
+            boolean reranks = tenant.profile().reranker() != null && !retrieved.fused().isEmpty();
+            String skipped = !succeeded.contains("query-embedding") ? "query embedding"
+                    : reranks && !succeeded.contains("rerank") ? "reranking" : null;
+            if (skipped == null) {
+                return retrieved;
+            }
+            if (attempt == ATTEMPTS) {
+                throw new IllegalStateException("couldn't evaluate: " + skipped + " failed " + ATTEMPTS + " times");
+            }
+            pace();
+        }
+    }
+
+    private Retrieved retrieveOnce(EvalTenant tenant, String question) {
         List<RetrievedChunk> fused = retriever.retrieve(tenant.id(), tenant.profile(), question, CANDIDATES);
         return new Retrieved(fused, reranker.rerank(tenant.id(), tenant.profile(), question, fused, sources));
     }

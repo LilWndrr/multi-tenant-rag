@@ -12,6 +12,7 @@ import org.springframework.stereotype.Component;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -49,6 +50,7 @@ public class AnswerEvalRunner implements ApplicationRunner {
     public void run(ApplicationArguments args) throws IOException {
         int repeats = env.getProperty("rag.eval.repeats", Integer.class, 1);
         Path dataRoot = Path.of(env.getProperty("rag.eval.data-root", "../demo/data"));
+        List<String> missed = new ArrayList<>();
         for (Path file : files) {
             EvalSet set = EvalSets.load(file, dataRoot);
             List<AnswerResult> results = evaluation.run(set, repeats);
@@ -59,7 +61,9 @@ public class AnswerEvalRunner implements ApplicationRunner {
             Files.createDirectories(csv.getParent());
             Files.writeString(csv, AnswerReport.csv(AnswerReport.sample(results, run.toString())));
             System.out.println("sample to grade by hand: api/" + csv.toString().replace('\\', '/'));
+            missed.addAll(EvalThresholds.missed(set, AnswerSummary.of(results)));
         }
+        EvalThresholds.finish(missed);
         System.out.flush();
     }
 

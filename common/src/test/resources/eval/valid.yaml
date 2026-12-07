@@ -1,6 +1,7 @@
 tenant: demo-sample
 profile: en
 corpus: sample
+thresholds: {recall: 0.9, mrr: 0.8, correct: 0.85, refused: 1.0, hallucinated: 0.05}
 cases:
   - id: jobs-retry
     type: lookup
@@ -19,6 +20,9 @@ cases:
       - file: jobs.md
       - file: pods.md
         quote: smallest deployable unit
+        or:
+          - file: jobs.md
+            quote: A Job retries a failed Pod
   - id: kulup-kurulus
     type: lookup
     language: tr

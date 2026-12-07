@@ -34,6 +34,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -80,13 +81,17 @@ class AnswerEvaluationTest {
         });
         float[] vector = new float[profiles.get("en").embeddingDimensions()];
         Arrays.fill(vector, 0.01f);
-        when(modelGateway.embed(any(), anyList())).thenReturn(
-                new ModelEmbedResponse(List.of(vector), "m/embed", new Usage(5, 0, 0, null)));
+        // like the real gateway, every call is logged: the evaluation checks that none was skipped
+        when(modelGateway.embed(any(), anyList())).thenAnswer(inv -> {
+            callLogger.createModelCall(inv.getArgument(0), "openrouter", "m/embed", "ok", new Usage(5, 0, 0, null), 1);
+            return new ModelEmbedResponse(List.of(vector), "m/embed", new Usage(5, 0, 0, null));
+        });
         when(modelGateway.rerank(any(), anyString(), anyList())).thenAnswer(inv -> {
             List<ModelRerankResponse.Score> scores = new ArrayList<>();
             for (int i = 0; i < inv.<List<String>>getArgument(2).size(); i++) {
                 scores.add(new ModelRerankResponse.Score(i, 0.9));
             }
+            callLogger.createModelCall(inv.getArgument(0), "openrouter", "m/rerank", "ok", new Usage(100, 0, 0, null), 1);
             return new ModelRerankResponse(scores, "m/rerank", new Usage(100, 0, 0, null));
         });
         // answers by what the question asks, and logs its cost like the real gateway
@@ -163,6 +168,17 @@ class AnswerEvaluationTest {
                 .containsExactly("case-0 1 graded correct", "case-1 1 refused -", "case-0 2 graded correct", "case-1 2 refused -");
         assertThat(jdbc.sql("select unsupported_claims ->> 0 from eval_answers where run_id = :id and case_id = 'case-0' and repeat = 1")
                 .param("id", run).query(String.class).single()).isEqualTo("the moon is cheese");
+    }
+
+    // chat would answer from the retriever's order; scoring that would blame the pipeline for the reranker's outage
+    @Test
+    void aQuestionWhoseRerankingFailed_isTriedAgain_thenLeftOut() {
+        doThrow(new IllegalStateException("rerank down")).when(modelGateway).rerank(any(), anyString(), anyList());
+
+        List<AnswerResult> results = evaluation.run(set("What is the scheduler interval?"), 1);
+
+        assertThat(results).extracting(AnswerResult::outcome).containsExactly(AnswerResult.Outcome.FAILED);
+        verify(modelGateway, times(EvalPipeline.ATTEMPTS)).rerank(any(), anyString(), anyList());
     }
 
     // a retired model or a missing key fails every answer: scoring that would look like a quality drop
