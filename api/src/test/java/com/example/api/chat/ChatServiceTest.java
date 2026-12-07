@@ -38,7 +38,7 @@ class ChatServiceTest {
     private final Generator generator = mock(Generator.class);
     private final AnswerCache cache = mock(AnswerCache.class);
     private final DocsVersions docsVersions = mock(DocsVersions.class);
-    private final ChatService service = new ChatService(retriever, reranker, generator, cache, docsVersions, 6, "m/chat");
+    private final ChatService service = new ChatService(retriever, reranker, generator, cache, docsVersions, 6, "m/chat", "0");
     private final LanguageProfile en;
     private final List<String> tokens = new ArrayList<>();
 

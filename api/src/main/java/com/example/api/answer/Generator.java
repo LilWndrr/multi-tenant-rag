@@ -19,10 +19,13 @@ public class Generator {
 
     private final ModelGateway modelGateway;
     private final String chatModel;
+    private final Double temperature;
 
-    public Generator(ModelGateway modelGateway, @Value("${rag.models.chat}") String chatModel) {
+    public Generator(ModelGateway modelGateway, @Value("${rag.models.chat}") String chatModel,
+                     @Value("${rag.models.chat-temperature:#{null}}") Double temperature) {
         this.modelGateway = modelGateway;
         this.chatModel = chatModel;
+        this.temperature = temperature;
     }
 
     public Answer generate(UUID tenantId, LanguageProfile profile, String question, List<RetrievedChunk> sources,
@@ -33,7 +36,8 @@ public class Generator {
             onToken.accept(noAnswer);
             return new Answer(noAnswer, false, List.of());
         }
-        ModelChatResponse response = modelGateway.stream(new ModelCall(tenantId, "answer", chatModel), onToken,
+        ModelChatResponse response = modelGateway.stream(
+                new ModelCall(tenantId, "answer", chatModel, ModelCall.Options.temperature(temperature)), onToken,
                 AnswerPrompt.build(profile, question, sources));
         String text = response.chat();
         if (Citations.isNoAnswer(text, noAnswer)) {

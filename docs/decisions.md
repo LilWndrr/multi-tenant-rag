@@ -370,6 +370,37 @@ Noted while checking: the text came out of the PDF as one section, since a PDF h
   - **The reranker matters in `en`:** the answering passage first goes from 35% to 74% of cases.
   - **Comparisons lose a side:** in 4 `en` cases (labels vs annotations, ResourceQuota vs LimitRange, ephemeral vs persistent volumes, CronJob cleanup) both files were among the 20 candidates, but the reranked top 6 held chunks of only one. Each chunk is scored alone, so several chunks of one file can push out the other. A limit on chunks per document, or diversity in the top 6, is the obvious fix; for Task 34, measured with these cases.
   - **A vocabulary miss:** `preempt-for-priority` describes the situation ("nodes are full") without the docs' word ("preempt"), and its passage isn't among the 20 candidates.
+  - **Corrected by Task 31:** of the 5 `en` cases listed as missing a passage, 4 were answered correctly from *other* passages that also hold the answer (for `preempt-for-priority`, the same page's Preemption section). Those were gaps in the labels, which name one passage per fact, not in retrieval. Only `cronjob-cleanup` really lost a document. So the two points above overstate the problem, and `en` recall is underestimated.
   - **`tr` is scored per article, a lower bar** than the `en` passage check, and RAGTurk questions usually name their subject; its numbers aren't comparable with `en`. One answerable question was **wrongly refused by the relevance gate** (`rt-james-tissot`, a short question about a person's death); the gate refused 2 of 6 unanswerable ones itself, leaving the rest to the answer model.
 - **To watch:** the full-text fallback (vector retrieval failing falls back to full-text alone) would lower scores silently if embedding fails during a run. Before it is merged, the runner should treat a fallback as an error.
 - **Tests:** `RetrievalScoreTest` (11), every metric worked out by hand: first, third and missing hits, the right file without the quote, line breaks in quotes, file-only passages, two passages with nDCG, duplicate chunks of one passage, an empty list, a short list at larger cut-offs, a hit beyond 6, an unanswerable case refused.
+
+## Task 31: the answer runner and its judge (2026-12-07)
+
+- **What:** `scripts/eval-answers.sh` asks every case of `eval/*.yaml` through the pipeline of `/v1/chat` (`REPEATS=n` for n times), has a judge model grade the answers, prints the scores per type, and saves the run in `eval_runs` (V9: git commit, uncommitted changes or not, the whole configuration with the profile and prompts, the scores) and every answer with its grade in `eval_answers`. The answer cache is bypassed: a repeat would come from it.
+- **Scores** (`AnswerSummary`): correct and partial (answerable cases, against the reference answer), wrongly and rightly refused, hallucination rate (graded answers with at least one claim no source supports), citations (at least one, or every, expected passage cited; checked by code, not the judge), cost per right answer (pipeline cost over correct answers plus right refusals), latency p50 and p95 and time to first token (end to end, without the pacing wait). A refusal is recognised by code and needs no judge. Failed and ungraded answers are reported and left out; if the first 5 answers all fail, the run stops, so an outage isn't scored as a quality drop.
+- **Judge: `google/gemini-3.8-flash`,** another family than the answer model (DeepSeek), temperature 0, low reasoning effort, JSON by schema. Chosen on 16 answers with known verdicts in both languages (paraphrases, extra detail, partial answers, wrong numbers, contradictions, invented claims), each graded twice with the runner's prompt:
+
+  | | correctness | unsupported claims | per grade |
+  |---|---|---|---|
+  | **Gemini 3.8 Flash** | **32 / 32** | **32 / 32** | $0.0011 |
+  | Gemini 3.1 Flash-Lite | 30 / 32 | 32 / 32 | $0.0006 |
+  | Qwen 3.8 Flash | 30 / 32 | 28 / 32 | $0.0005 |
+  | Mistral Large 4 | 31 / 32 | 32 / 32 | $0.0038, 14 s |
+
+  The verdicts are one person's. A change to the judge's prompt or model needs this check again.
+- **Temperature 0 for production answers too** (`rag.models.chat-temperature`), so the evaluation scores what users get. It is part of the answer cache's key. The live tests, injections included, pass with it.
+- **Provider order and reasoning off apply only to the answer model** (`OpenRouterChatSettings`): they were measured for DeepSeek. Other models get only what their call asks for (`ModelCall.Options`).
+- **First results** (2026-12-07, each question once):
+
+  | | correct | partial | wrongly refused | unanswerable refused | hallucinated | cites an expected passage | p50 / p95 | per right answer |
+  |---|---|---|---|---|---|---|---|---|
+  | `en` | 94% | 6% | 0% | 7 / 7 | 0% | 97% | 1.8 / 2.9 s | $0.0004 |
+  | `tr` | 94% | 3% | 3% | 6 / 6 | 0% | 100% | 1.7 / 3.7 s | $0.0004 |
+
+  Both runs together: $0.034 for the pipeline, $0.124 for the judge.
+  - **The four that weren't right:** `cronjob-cleanup` misses the TTL option, whose page the reranker dropped; `own-memory-limit` doesn't say the value arrives as an environment variable or file; `rt-algol-de-i-eni` leaves out details of a long reference answer; `rt-james-tissot` is refused by the relevance gate (Task 30).
+- **Checked, because it looked too good:** the 10 sampled verdicts were read and agreed with, and the 4 answers most likely to be filled in from the model's own knowledge (those whose expected passage wasn't retrieved) were compared with the docs: all 11 claims looked up are in them. That reading was Claude's; the samples in `api/target/eval/*.csv` have empty columns for a person's own verdicts.
+- **What these numbers don't say:** 41 questions per tenant, asked once: one answer moves a rate by 2 to 3 points, so small differences between two runs mean nothing; use `REPEATS` and compare case by case. The cases are mostly clear, well-formed questions, and the `tr` ones name their subject. With scores this high, the set has little room to show an improvement, only a regression; Task 34's experiments will need harder cases.
+- **For Task 32:** retrieval thresholds should wait until a case can list several passages that each answer it ("any of"), or recall will fail builds over label gaps.
+- **Tests:** `AnswerSummaryTest` (4), every rate counted by hand; `AnswerJudgeTest` (4): the prompt's blocks, our tags neutralised, the call's options, replies without a verdict refused; `AnswerReportTest` (2): sample size, CSV quoting and formulas; `AnswerEvaluationTest` (3, real retrieval, Postgres and V9, provider replaced): every outcome, a saved run, stopping on an outage; `OpenRouterChatSettingsTest`: another model gets none of the answer model's settings.

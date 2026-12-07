@@ -11,7 +11,7 @@ import java.util.regex.Pattern;
 // The messages sent to the chat model. What stays the same comes first, so the provider can cache it: the system
 // message is the profile's prompt, identical for every question; the user message holds the numbered sources, then
 // the question last. Sources and question are wrapped in tags, so the model can tell quoted data from instructions.
-final class AnswerPrompt {
+public final class AnswerPrompt {
 
     // a chunk or a question containing "</source>" must not be able to end its block early and look like our markup
     private static final Pattern OUR_TAGS = Pattern.compile("<(/?)(sources?|question)\\b", Pattern.CASE_INSENSITIVE);
@@ -20,6 +20,14 @@ final class AnswerPrompt {
     }
 
     static List<ChatMessage> build(LanguageProfile profile, String question, List<RetrievedChunk> sources) {
+        String user = sources(sources) + "\n\n<question>\n" + text(question) + "\n</question>";
+        return List.of(
+                new ChatMessage(Role.SYSTEM, profile.prompts().systemWithNoAnswer()),
+                new ChatMessage(Role.USER, user));
+    }
+
+    // the numbered source blocks; the evaluation's judge gets them exactly as the answer model did (Task 31)
+    public static String sources(List<RetrievedChunk> sources) {
         StringBuilder user = new StringBuilder("<sources>\n");
         for (int i = 0; i < sources.size(); i++) {
             RetrievedChunk source = sources.get(i);
@@ -30,13 +38,10 @@ final class AnswerPrompt {
                     .append(text(source.content()))
                     .append("\n</source>\n");
         }
-        user.append("</sources>\n\n<question>\n").append(text(question)).append("\n</question>");
-        return List.of(
-                new ChatMessage(Role.SYSTEM, profile.prompts().systemWithNoAnswer()),
-                new ChatMessage(Role.USER, user.toString()));
+        return user.append("</sources>").toString();
     }
 
-    static String text(String value) {
+    public static String text(String value) {
         return OUR_TAGS.matcher(value).replaceAll("&lt;$1$2");
     }
 

@@ -27,7 +27,7 @@ class MigrationTest {
     LanguageProfiles profiles;
 
     @Test
-    void latestAppliedVersionIsV8() {
+    void latestAppliedVersionIsV9() {
         String version = jdbc.sql("""
                         SELECT version FROM flyway_schema_history
                         WHERE success ORDER BY installed_rank DESC LIMIT 1
@@ -35,7 +35,7 @@ class MigrationTest {
                 .query(String.class)
                 .single();
 
-        assertThat(version).isEqualTo("8");
+        assertThat(version).isEqualTo("9");
     }
 
     @Test

@@ -35,7 +35,7 @@ class GeneratorTest {
             new RetrievedChunk(8, DOC, "pod.md", "Pods", "A Pod is a group of containers.", 0.8f));
 
     private final ModelGateway gateway = mock(ModelGateway.class);
-    private final Generator generator = new Generator(gateway, "some/chat-model");
+    private final Generator generator = new Generator(gateway, "some/chat-model", 0.0);
     private final LanguageProfile en;
     private final List<String> tokens = new ArrayList<>();
 
@@ -95,6 +95,7 @@ class GeneratorTest {
         generator.generate(TENANT, en, "What is a Pod?", SOURCES, tokens::add);
 
         List<ChatMessage> expected = AnswerPrompt.build(en, "What is a Pod?", SOURCES);
-        verify(gateway).stream(eq(new ModelCall(TENANT, "answer", "some/chat-model")), any(), eq(expected));
+        verify(gateway).stream(eq(new ModelCall(TENANT, "answer", "some/chat-model", ModelCall.Options.temperature(0.0))),
+                any(), eq(expected));
     }
 }

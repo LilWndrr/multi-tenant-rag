@@ -1,20 +1,13 @@
 package com.example.api.eval;
 
-import com.example.api.retrieve.HybridRetriever;
-import com.example.api.retrieve.Reranker;
 import com.example.api.retrieve.RetrievedChunk;
 import com.example.common.eval.EvalSet;
-import com.example.common.profile.LanguageProfile;
-import com.example.common.profile.LanguageProfiles;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 // Runs an eval set's questions through retrieval exactly as /v1/chat does, without the answer model, and scores two
 // stages (docs/decisions.md, Task 30):
@@ -26,25 +19,10 @@ import java.util.UUID;
 @Component
 public class RetrievalEvaluation {
 
-    static final int CANDIDATES = 20;
+    private final EvalPipeline pipeline;
 
-    private final HybridRetriever retriever;
-    private final Reranker reranker;
-    private final LanguageProfiles profiles;
-    private final JdbcClient jdbc;
-    private final int sources;
-    private final long pauseMs;
-
-    // pauseMs: the free embedding model allows about 20 requests a minute, so one question every 3.2 s by default
-    public RetrievalEvaluation(HybridRetriever retriever, Reranker reranker, LanguageProfiles profiles, JdbcClient jdbc,
-                               @Value("${rag.chat.sources:6}") int sources,
-                               @Value("${rag.eval.pause-ms:3200}") long pauseMs) {
-        this.retriever = retriever;
-        this.reranker = reranker;
-        this.profiles = profiles;
-        this.jdbc = jdbc;
-        this.sources = sources;
-        this.pauseMs = pauseMs;
+    public RetrievalEvaluation(EvalPipeline pipeline) {
+        this.pipeline = pipeline;
     }
 
     public record CaseResult(EvalSet.Case evalCase, List<RetrievedChunk> fused, List<RetrievedChunk> reranked,
@@ -72,41 +50,16 @@ public class RetrievalEvaluation {
     }
 
     public Report run(EvalSet set) {
-        Tenant tenant = tenant(set.tenant());
-        if (!tenant.profile().equals(set.profile())) {
-            throw new IllegalStateException(set.tenant() + " uses profile " + tenant.profile() + ", the eval set says "
-                    + set.profile());
-        }
-        LanguageProfile profile = profiles.get(tenant.profile());
+        EvalPipeline.EvalTenant tenant = pipeline.tenant(set);
         List<CaseResult> results = new ArrayList<>();
         for (EvalSet.Case c : set.cases()) {
-            pause();
-            List<RetrievedChunk> fused = retriever.retrieve(tenant.id(), profile, c.question(), CANDIDATES);
-            List<RetrievedChunk> reranked = reranker.rerank(tenant.id(), profile, c.question(), fused, sources);
+            pipeline.pace();
+            EvalPipeline.Retrieved r = pipeline.retrieve(tenant, c.question());
             results.add(c.answerable()
-                    ? new CaseResult(c, fused, reranked, RetrievalScore.of(c.expected(), fused),
-                    RetrievalScore.of(c.expected(), reranked))
-                    : new CaseResult(c, fused, reranked, null, null));
+                    ? new CaseResult(c, r.fused(), r.reranked(), RetrievalScore.of(c.expected(), r.fused()),
+                    RetrievalScore.of(c.expected(), r.reranked()))
+                    : new CaseResult(c, r.fused(), r.reranked(), null, null));
         }
         return new Report(set, List.copyOf(results));
-    }
-
-    private void pause() {
-        try {
-            Thread.sleep(pauseMs);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new IllegalStateException("interrupted", e);
-        }
-    }
-
-    private record Tenant(UUID id, String profile) {}
-
-    private Tenant tenant(String name) {
-        return jdbc.sql("select id, language_profile from tenants where name = :name")
-                .param("name", name)
-                .query((rs, n) -> new Tenant(rs.getObject("id", UUID.class), rs.getString("language_profile")))
-                .optional()
-                .orElseThrow(() -> new IllegalStateException("no tenant named " + name + "; run ./demo/seed.sh"));
     }
 }

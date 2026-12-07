@@ -66,11 +66,19 @@ public class OpenRouterModelGateway implements ModelGateway {
     @Override
     public ModelChatResponse chat(ModelCall call, List<ChatMessage> messages) {
         Prompt prompt = new Prompt(toSpringMessages(messages),
-                OpenAiChatOptions.builder().model(call.model()).extraBody(chatSettings.extraBody()).build());
+                options(call).build());
         return retry.execute(() -> chatAttempt(call, prompt));
     }
 
     // one attempt = one provider request = one model_calls row
+    private OpenAiChatOptions.Builder options(ModelCall call) {
+        OpenAiChatOptions.Builder options = OpenAiChatOptions.builder().model(call.model()).extraBody(chatSettings.extraBody(call));
+        if (call.options().temperature() != null) {
+            options.temperature(call.options().temperature());
+        }
+        return options;
+    }
+
     private ModelChatResponse chatAttempt(ModelCall call, Prompt prompt) {
         long start = System.nanoTime();
         try {
@@ -92,7 +100,7 @@ public class OpenRouterModelGateway implements ModelGateway {
     @Override
     public ModelChatResponse stream(ModelCall call, Consumer<String> onToken , List<ChatMessage> messages) {
         Prompt prompt = new Prompt(toSpringMessages(messages),
-                OpenAiChatOptions.builder().streamUsage(true).model(call.model()).extraBody(chatSettings.extraBody()).build());
+                options(call).streamUsage(true).build());
         AtomicBoolean delivered = new AtomicBoolean(false);
         try {
             return retry.execute(() -> streamAttempt(call, prompt, onToken, delivered));

@@ -31,10 +31,12 @@ public class ChatService {
     private final DocsVersions docsVersions;
     private final int sources;
     private final String chatModel;
+    private final String temperature;
 
     public ChatService(@Qualifier("hybrid-retriever") Retriever retriever, Reranker reranker, Generator generator,
                        AnswerCache cache, DocsVersions docsVersions,
-                       @Value("${rag.chat.sources:6}") int sources, @Value("${rag.models.chat}") String chatModel) {
+                       @Value("${rag.chat.sources:6}") int sources, @Value("${rag.models.chat}") String chatModel,
+                       @Value("${rag.models.chat-temperature:default}") String temperature) {
         this.retriever = retriever;
         this.reranker = reranker;
         this.generator = generator;
@@ -42,6 +44,7 @@ public class ChatService {
         this.docsVersions = docsVersions;
         this.sources = sources;
         this.chatModel = chatModel;
+        this.temperature = temperature;
     }
 
     public ChatReply answer(UUID tenantId, LanguageProfile profile, String question, Consumer<String> onToken) {
@@ -68,6 +71,6 @@ public class ChatService {
     // everything that shapes an answer besides the documents: the whole profile (models, thresholds, prompts) and
     // the pipeline's own settings
     private String settings(LanguageProfile profile) {
-        return profile + "|" + chatModel + "|" + CANDIDATES + "|" + sources;
+        return profile + "|" + chatModel + "|" + temperature + "|" + CANDIDATES + "|" + sources;
     }
 }
