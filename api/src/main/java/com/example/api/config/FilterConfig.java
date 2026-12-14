@@ -5,11 +5,15 @@ import com.example.api.apiKey.ApiKeyAuthFilter;
 import com.example.api.apiKey.ApiKeyRepository;
 import com.example.api.tenant.TenantContext;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+// Only with a web server: started without one (the migrations, the evaluation runners) there are no requests to
+// filter, and the admin token, which the admin filter requires, needn't be set (docs/decisions.md, Task 32).
 @Configuration
+@ConditionalOnWebApplication
 public class FilterConfig {
 
     @Bean
