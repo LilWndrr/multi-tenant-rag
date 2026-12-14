@@ -57,6 +57,11 @@ public class RetrievalEvalRunner implements ApplicationRunner {
     // expected passage just as good an answer? In api/target, not in git: RAGTurk's text may not be committed.
     private static List<Map<String, Object>> details(RetrievalEvaluation.Report report) {
         List<Map<String, Object>> rows = new ArrayList<>();
+        // the best vector similarity of every case, answerable or not: what the relevance gate's threshold is set from
+        for (RetrievalEvaluation.CaseResult r : report.results()) {
+            rows.add(Map.of("case", r.evalCase().id(), "answerable", r.evalCase().answerable(),
+                    "bestVectorSimilarity", r.vector().isEmpty() ? 0 : r.vector().getFirst().score()));
+        }
         for (RetrievalEvaluation.CaseResult r : report.scored()) {
             for (int i = 0; i < r.reranked().size(); i++) {
                 RetrievedChunk chunk = r.reranked().get(i);

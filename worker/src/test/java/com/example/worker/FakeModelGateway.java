@@ -15,7 +15,7 @@ import java.util.function.Consumer;
 // So pipeline tests never call a real provider. Vectors have the size of the model's index (V4).
 public class FakeModelGateway implements ModelGateway {
 
-    static final int VECTOR_SIZE = 2048;
+    static final int VECTOR_SIZE = 1024;
 
     private final AtomicInteger embedCalls = new AtomicInteger();
     private volatile RuntimeException failure;

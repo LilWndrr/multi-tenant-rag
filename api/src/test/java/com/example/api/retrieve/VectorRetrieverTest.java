@@ -123,7 +123,7 @@ class VectorRetrieverTest {
 
         assertThatThrownBy(() -> retriever.retrieve(newTenant(), profiles.get("en"), "q", 20))
                 .isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("expected 2048 dimensions, got 3");
+                .hasMessageContaining("expected 1024 dimensions, got 3");
     }
 
     // With a handful of rows, reading the tenant's few vectors and sorting them is genuinely cheaper, so the planner
@@ -147,7 +147,7 @@ class VectorRetrieverTest {
                     .list();
         });
 
-        assertThat(String.join("\n", plan)).contains("Index Scan using chunk_embeddings_nemotron_hnsw");
+        assertThat(String.join("\n", plan)).contains("Index Scan using chunk_embeddings_pplx_hnsw");
     }
 
     @Test
@@ -167,13 +167,13 @@ class VectorRetrieverTest {
     }
 
     private static float[] axis(int i) {
-        float[] v = new float[2048];
+        float[] v = new float[1024];
         v[i] = 1f;
         return v;
     }
 
     private static float[] between(int i, int j) {
-        float[] v = new float[2048];
+        float[] v = new float[1024];
         v[i] = 1f;
         v[j] = 1f;
         return v;

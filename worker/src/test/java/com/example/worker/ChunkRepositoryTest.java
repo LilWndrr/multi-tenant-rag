@@ -22,7 +22,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 @Import(TestcontainersConfiguration.class)
 class ChunkRepositoryTest {
 
-    private static final String INDEXED_MODEL = "nvidia/nemotron-3.5-embed-1b:free";
+    private static final String INDEXED_MODEL = "perplexity/pplx-embed-v1-0.6b";
 
     @Autowired
     ChunkRepository chunks;
@@ -41,7 +41,7 @@ class ChunkRepositoryTest {
         TextChunk chunk = new TextChunk(0, "Kurulum > Docker", "Yapılandırma dosyaları değişir", 7);
 
         tenantTransactions.run(tenantId, () ->
-                chunks.insertChunkAndVectorRow(tenantId, documentId, chunk, tsConfig, INDEXED_MODEL, vector(2048)));
+                chunks.insertChunkAndVectorRow(tenantId, documentId, chunk, tsConfig, INDEXED_MODEL, vector(1024)));
 
         Map<String, Object> row = tenantTransactions.run(tenantId, () -> jdbc.sql("""
                         select c.ordinal, c.content, c.heading_path, c.token_count, c.ts_config::text as ts_config,
@@ -59,7 +59,7 @@ class ChunkRepositoryTest {
         assertThat(row.get("ts_config")).isEqualTo(tsConfig);
         assertThat((String) row.get("tsv")).isNotBlank();
         assertThat(row.get("model")).isEqualTo(INDEXED_MODEL);
-        assertThat(row.get("dims")).isEqualTo(2048);
+        assertThat(row.get("dims")).isEqualTo(1024);
     }
 
     @Test
@@ -79,8 +79,8 @@ class ChunkRepositoryTest {
         UUID removed = createDocument(tenantId);
         UUID kept = createDocument(tenantId);
         tenantTransactions.run(tenantId, () -> {
-            chunks.insertChunkAndVectorRow(tenantId, removed, new TextChunk(0, "", "bir", 1), "simple", INDEXED_MODEL, vector(2048));
-            chunks.insertChunkAndVectorRow(tenantId, kept, new TextChunk(0, "", "iki", 1), "simple", INDEXED_MODEL, vector(2048));
+            chunks.insertChunkAndVectorRow(tenantId, removed, new TextChunk(0, "", "bir", 1), "simple", INDEXED_MODEL, vector(1024));
+            chunks.insertChunkAndVectorRow(tenantId, kept, new TextChunk(0, "", "iki", 1), "simple", INDEXED_MODEL, vector(1024));
         });
 
         tenantTransactions.run(tenantId, () -> chunks.deleteByDocument(removed));
@@ -100,7 +100,7 @@ class ChunkRepositoryTest {
         UUID documentId = createDocument(owner);
 
         assertThatThrownBy(() -> tenantTransactions.run(other, () -> chunks.insertChunkAndVectorRow(
-                owner, documentId, new TextChunk(0, "", "metin", 1), "simple", INDEXED_MODEL, vector(2048))));
+                owner, documentId, new TextChunk(0, "", "metin", 1), "simple", INDEXED_MODEL, vector(1024))));
 
         assertThat(chunkCount(owner, documentId)).isZero();
     }

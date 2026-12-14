@@ -3,6 +3,7 @@ package com.example.api.eval;
 import com.example.api.retrieve.HybridRetriever;
 import com.example.api.retrieve.Reranker;
 import com.example.api.retrieve.RetrievedChunk;
+import com.example.api.retrieve.VectorRetriever;
 import com.example.common.eval.EvalSet;
 import com.example.common.profile.LanguageProfile;
 import com.example.common.profile.LanguageProfiles;
@@ -22,6 +23,7 @@ public class EvalPipeline {
     static final int ATTEMPTS = 3;
 
     private final HybridRetriever retriever;
+    private final VectorRetriever vectorRetriever;
     private final Reranker reranker;
     private final LanguageProfiles profiles;
     private final JdbcClient jdbc;
@@ -29,10 +31,12 @@ public class EvalPipeline {
     private final long pauseMs;
     private long lastQuestionAt;
 
-    // pauseMs: the free embedding model allows about 20 requests a minute, so one question every 3.2 s by default
-    public EvalPipeline(HybridRetriever retriever, Reranker reranker, LanguageProfiles profiles, JdbcClient jdbc,
-                        @Value("${rag.chat.sources:6}") int sources, @Value("${rag.eval.pause-ms:3200}") long pauseMs) {
+    // pauseMs: time between questions, for a model with a per-minute limit (the free Nemotron allowed about 20, so
+    // 3200 suited it); none by default, since the paid embedding model has no such limit
+    public EvalPipeline(HybridRetriever retriever, VectorRetriever vectorRetriever, Reranker reranker, LanguageProfiles profiles, JdbcClient jdbc,
+                        @Value("${rag.chat.sources:6}") int sources, @Value("${rag.eval.pause-ms:0}") long pauseMs) {
         this.retriever = retriever;
+        this.vectorRetriever = vectorRetriever;
         this.reranker = reranker;
         this.profiles = profiles;
         this.jdbc = jdbc;
@@ -42,8 +46,9 @@ public class EvalPipeline {
 
     public record EvalTenant(UUID id, LanguageProfile profile) {}
 
-    // fused: the reranker's input; reranked: what reaches the prompt
-    public record Retrieved(List<RetrievedChunk> fused, List<RetrievedChunk> reranked) {}
+    // fused: the reranker's input; reranked: what reaches the prompt; vector: vector search alone, the embedding model's
+    // own share, without the full-text search and the relevance gate (comparing embedding models, Task 32)
+    public record Retrieved(List<RetrievedChunk> fused, List<RetrievedChunk> reranked, List<RetrievedChunk> vector) {}
 
     public EvalTenant tenant(EvalSet set) {
         record Row(UUID id, String profile) {}
@@ -76,10 +81,12 @@ public class EvalPipeline {
     // Chat keeps going when a model call fails: the reranker falls back to the retriever's order. Right for a user, wrong
     // here: an outage would be scored as a quality drop. So a question whose embedding or reranking didn't succeed is
     // tried again, and then the run stops: it couldn't evaluate, which is not the same as a low score.
-    public Retrieved retrieve(EvalTenant tenant, String question) {
+    // withVector: also vector search alone, an extra embedding call that /v1/chat doesn't make; the answer evaluation,
+    // which counts the cost of an answer, leaves it out (the list is empty then)
+    public Retrieved retrieve(EvalTenant tenant, String question, boolean withVector) {
         for (int attempt = 1; ; attempt++) {
             long before = jdbc.sql("select coalesce(max(id), 0) from model_calls").query(Long.class).single();
-            Retrieved retrieved = retrieveOnce(tenant, question);
+            Retrieved retrieved = retrieveOnce(tenant, question, withVector);
             List<String> succeeded = jdbc.sql("select distinct purpose from model_calls "
                             + "where id > :before and tenant_id = :tenant and status = 'ok'")
                     .param("before", before).param("tenant", tenant.id()).query(String.class).list();
@@ -96,8 +103,9 @@ public class EvalPipeline {
         }
     }
 
-    private Retrieved retrieveOnce(EvalTenant tenant, String question) {
+    private Retrieved retrieveOnce(EvalTenant tenant, String question, boolean withVector) {
         List<RetrievedChunk> fused = retriever.retrieve(tenant.id(), tenant.profile(), question, CANDIDATES);
-        return new Retrieved(fused, reranker.rerank(tenant.id(), tenant.profile(), question, fused, sources));
+        return new Retrieved(fused, reranker.rerank(tenant.id(), tenant.profile(), question, fused, sources),
+                withVector ? vectorRetriever.retrieve(tenant.id(), tenant.profile(), question, CANDIDATES) : List.of());
     }
 }

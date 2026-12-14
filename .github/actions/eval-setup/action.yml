@@ -1,0 +1,41 @@
+name: Evaluation setup
+description: An empty Postgres filled with the demo corpora, ready for scripts/eval-*.sh (docs/decisions.md, Task 32)
+
+inputs:
+  openrouter-api-key:
+    description: Embeds the chunks that no earlier run has embedded
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: 21
+        cache: maven
+
+    # Vectors by a hash of their text, so only new or changed chunks are embedded. The key never matches: the newest
+    # cache with the prefix is taken. A pull request sees its own caches and those of main.
+    - uses: actions/cache/restore@v6
+      with:
+        path: demo/data/vectors
+        key: vectors-none-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: vectors-
+
+    - name: Start Postgres
+      shell: bash
+      run: docker compose up -d --wait postgres
+
+    - name: Download the corpora and fill the database
+      shell: bash
+      env:
+        OPENROUTER_API_KEY: ${{ inputs.openrouter-api-key }}
+      run: scripts/eval-seed.sh
+
+    # Also after a failure: what was embedded before it is kept. The same vectors give the same key, and are saved once.
+    - uses: actions/cache/save@v6
+      if: always() && hashFiles('demo/data/vectors/*.bin') != ''
+      with:
+        path: demo/data/vectors
+        key: vectors-${{ hashFiles('demo/data/vectors/*.bin') }}

@@ -5,7 +5,7 @@
 tenant: demo-kubernetes-docs
 profile: en
 corpus: kubernetes-docs
-# A run below these fails (eval/README.md). Measured 2026-12-07: 1.00, 0.94, 0.94, 1.00, 0.00
+# A run below these fails (eval/README.md). Measured 2026-12-14 (retrieval, Perplexity Embed): 0.97, 0.90; 2026-12-07 (answers): 0.94, 1.00, 0.00
 thresholds: {recall: 0.94, mrr: 0.88, correct: 0.85, refused: 0.85, hallucinated: 0.05}
 cases:
 

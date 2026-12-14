@@ -4,6 +4,7 @@ import com.example.common.ingestion.IngestionMessage;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.SmartLifecycle;
 import org.springframework.stereotype.Component;
 import software.amazon.awssdk.services.sqs.SqsClient;
@@ -20,7 +21,9 @@ import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
 // Plain SDK loop: Spring Cloud AWS's @SqsListener doesn't list Boot 4.1 as supported (docs/decisions.md).
+// rag.ingestion.enabled=false: the evaluation's seeder runs without S3 and a queue (EvalSeeder)
 @Component
+@ConditionalOnProperty(name = "rag.ingestion.enabled", havingValue = "true", matchIfMissing = true)
 public class IngestionListener implements SmartLifecycle {
 
     private static final Logger log = LoggerFactory.getLogger(IngestionListener.class);

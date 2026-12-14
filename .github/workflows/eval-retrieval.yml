@@ -1,0 +1,65 @@
+name: Retrieval evaluation
+
+# About $0.01 a run (reranking). Only when something that can change retrieval changed.
+on:
+  pull_request:
+    paths:                # keep the two lists the same
+      - 'api/src/main/java/com/example/api/retrieve/**'
+      - 'api/src/main/java/com/example/api/eval/**'
+      - 'api/src/main/resources/**'
+      - 'worker/src/main/**'
+      - 'common/src/main/**'
+      - '**/pom.xml'
+      - 'eval/**'
+      - 'demo/prepare.py'
+      - 'scripts/eval-*.sh'
+      - '.github/workflows/eval-retrieval.yml'
+      - '.github/actions/eval-setup/**'
+  push:
+    branches: [main]      # also fills the vector cache that pull requests start from
+    paths:
+      - 'api/src/main/java/com/example/api/retrieve/**'
+      - 'api/src/main/java/com/example/api/eval/**'
+      - 'api/src/main/resources/**'
+      - 'worker/src/main/**'
+      - 'common/src/main/**'
+      - '**/pom.xml'
+      - 'eval/**'
+      - 'demo/prepare.py'
+      - 'scripts/eval-*.sh'
+      - '.github/workflows/eval-retrieval.yml'
+      - '.github/actions/eval-setup/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  retrieval:
+    # the key isn't given to pull requests from forks or from Dependabot
+    if: >-
+      github.event_name != 'pull_request' ||
+      (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')
+    # One evaluation at a time, of either kind: they share the free embedding model's limit of about 20 requests a minute
+    concurrency:
+      group: evaluation
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/eval-setup
+        with:
+          openrouter-api-key: ${{ secrets.OPENROUTER_API_KEY }}
+
+      - name: Evaluate retrieval
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          set -o pipefail
+          scripts/eval-retrieval.sh 2>&1 | tee eval.log
+
+      - name: Show the scores
+        if: always()
+        run: scripts/eval-summary.sh "Retrieval evaluation" eval.log >> "$GITHUB_STEP_SUMMARY"

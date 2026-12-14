@@ -21,9 +21,11 @@ if [ -n "$(git status --porcelain)" ]; then
   dirty=true
 fi
 
-set -a
-. ./.env
-set +a
+if [ -f .env ]; then     # CI sets the key in the environment instead
+  set -a
+  . ./.env
+  set +a
+fi
 
 ./mvnw -q -pl common,api -am install -DskipTests
 cd api

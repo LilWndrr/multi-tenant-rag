@@ -59,7 +59,7 @@ public class AnswerEvaluation {
         EvalPipeline.Retrieved retrieved;
         Answer answer;
         try {
-            retrieved = pipeline.retrieve(tenant, c.question());
+            retrieved = pipeline.retrieve(tenant, c.question(), false);
             answer = generator.generate(tenant.id(), tenant.profile(), c.question(), retrieved.reranked(),
                     token -> firstToken.compareAndSet(0, System.nanoTime()));
         } catch (RuntimeException e) {

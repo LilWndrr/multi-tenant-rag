@@ -18,14 +18,18 @@ final class RetrievalReportPrinter {
         List<RetrievalEvaluation.CaseResult> scored = report.scored();
         out.append(String.format(Locale.ROOT, "%n== %s (profile %s): %d cases, %d scored%n",
                 report.set().tenant(), report.set().profile(), report.results().size(), scored.size()));
-        for (boolean reranked : new boolean[]{false, true}) {
-            out.append(reranked ? "\nreranked (what reaches the prompt)\n" : "\nfused (the reranker's input)\n");
+        for (Stage stage : Stage.values()) {
+            out.append(switch (stage) {
+                case VECTOR -> "\nvector search alone (the embedding model's share)\n";
+                case FUSED -> "\nfused (the reranker's input)\n";
+                case RERANKED -> "\nreranked (what reaches the prompt)\n";
+            });
             out.append(String.format(Locale.ROOT, "  %-12s %5s %6s %6s %6s %6s %6s %7s%n",
                     "type", "cases", "R@1", "R@3", "R@6", "R@20", "MRR", "nDCG@6"));
             for (Map.Entry<EvalSet.Type, List<RetrievalEvaluation.CaseResult>> e : report.scoredByType().entrySet()) {
-                out.append(row(e.getKey().name().toLowerCase(Locale.ROOT).replace('_', '-'), e.getValue(), reranked));
+                out.append(row(e.getKey().name().toLowerCase(Locale.ROOT).replace('_', '-'), e.getValue(), stage));
             }
-            out.append(row("all", scored, reranked));
+            out.append(row("all", scored, stage));
         }
         long unanswerable = report.results().size() - scored.size();
         long gatedRight = report.results().stream().filter(r -> !r.evalCase().answerable() && r.gated()).count();
@@ -45,10 +49,16 @@ final class RetrievalReportPrinter {
         return out.toString();
     }
 
-    private static String row(String label, List<RetrievalEvaluation.CaseResult> results, boolean reranked) {
+    enum Stage { VECTOR, FUSED, RERANKED }
+
+    private static String row(String label, List<RetrievalEvaluation.CaseResult> results, Stage stage) {
         double[] sums = new double[RetrievalScore.KS.length + 2];
         for (RetrievalEvaluation.CaseResult r : results) {
-            RetrievalScore s = reranked ? r.rerankedScore() : r.fusedScore();
+            RetrievalScore s = switch (stage) {
+                case VECTOR -> r.vectorScore();
+                case FUSED -> r.fusedScore();
+                case RERANKED -> r.rerankedScore();
+            };
             for (int i = 0; i < RetrievalScore.KS.length; i++) {
                 sums[i] += s.recallAt(RetrievalScore.KS[i]);
             }
@@ -57,7 +67,7 @@ final class RetrievalReportPrinter {
         }
         int n = Math.max(1, results.size());
         // the reranked list holds 6, so R@20 there is R@6 again: shown as a dash
-        String r20 = reranked ? "     -" : String.format(Locale.ROOT, "%6.2f", sums[3] / n);
+        String r20 = stage == Stage.RERANKED ? "     -" : String.format(Locale.ROOT, "%6.2f", sums[3] / n);
         return String.format(Locale.ROOT, "  %-12s %5d %6.2f %6.2f %6.2f %s %6.2f %7.2f%n", label, results.size(),
                 sums[0] / n, sums[1] / n, sums[2] / n, r20, sums[4] / n, sums[5] / n);
     }

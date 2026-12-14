@@ -1,0 +1,77 @@
+name: Answer evaluation
+
+# About $0.16 a run (mostly the judge model). Runs only when asked:
+#   - the "Run workflow" button on the Actions page
+#   - the label run-eval on a pull request (remove and add it again for another run)
+#   - every night, while the repository variable EVAL_NIGHTLY is "on"
+#     (Settings > Secrets and variables > Actions > Variables). Any other value, or none: skipped, no cost.
+on:
+  workflow_dispatch:
+    inputs:
+      set:
+        description: Which questions
+        type: choice
+        options: [all, demo-kubernetes-docs, demo-ragturk-wiki]
+        default: all
+      repeats:
+        description: How many times each is asked (multiplies the cost)
+        type: choice
+        options: ['1', '3']
+        default: '1'
+  pull_request:
+    types: [labeled]
+  schedule:
+    - cron: '17 1 * * *'
+
+permissions:
+  contents: read
+
+jobs:
+  answers:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'schedule' && vars.EVAL_NIGHTLY == 'on') ||
+      (github.event_name == 'pull_request' && github.event.label.name == 'run-eval' &&
+       github.event.pull_request.head.repo.full_name == github.repository)
+    # One evaluation at a time, of either kind: they share the free embedding model's limit of about 20 requests a minute
+    concurrency:
+      group: evaluation
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: ./.github/actions/eval-setup
+        with:
+          openrouter-api-key: ${{ secrets.OPENROUTER_API_KEY }}
+
+      - name: Evaluate answers
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          REPEATS: ${{ inputs.repeats || '1' }}
+          EVAL_SET: ${{ inputs.set || 'all' }}
+        run: |
+          set -o pipefail
+          files=(eval/*.yaml)
+          if [ "$EVAL_SET" != all ]; then files=("eval/$EVAL_SET.yaml"); fi
+          scripts/eval-answers.sh "${files[@]}" 2>&1 | tee eval.log
+
+      - name: Show the scores
+        if: always()
+        run: scripts/eval-summary.sh "Answer evaluation" eval.log >> "$GITHUB_STEP_SUMMARY"
+
+      # The database is gone after the job. Scores and configuration only: the repository is public, and the answers and
+      # the CSV sample quote RAGTurk, whose text may not be published here (eval/README.md).
+      - name: Export the runs
+        if: always()
+        run: |
+          docker compose exec -T postgres psql -U rag -d rag -tAc \
+            "select coalesce(json_agg(r), '[]') from eval_runs r" > eval-runs.json || echo '[]' > eval-runs.json
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: eval-runs
+          path: eval-runs.json
+          retention-days: 90

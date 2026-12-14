@@ -24,7 +24,7 @@ class EvalThresholdsTest {
 
     private static RetrievalEvaluation.CaseResult result(double score) {
         RetrievalScore s = new RetrievalScore(new double[]{score, score, score, score}, score, score);
-        return new RetrievalEvaluation.CaseResult(CASE, List.of(), List.of(), s, s);
+        return new RetrievalEvaluation.CaseResult(CASE, List.of(), List.of(), s, s, List.of(), s);
     }
 
     private static AnswerSummary answers(int failed, double correct, double refused, double hallucinated) {

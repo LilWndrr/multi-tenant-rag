@@ -1,6 +1,6 @@
 # Everything language-specific lives here; Java code only sees the profile id ("tr").
-embedding-model: nvidia/nemotron-3.5-embed-1b:free
-embedding-dimensions: 2048   # must match the model's index (V4: halfvec(2048))
+embedding-model: perplexity/pplx-embed-v1-0.6b   # chosen on the eval sets: docs/decisions.md, Task 32
+embedding-dimensions: 1024   # must match the model's index (V10: halfvec(1024))
 reranker: cohere/rerank-5-fast   # measured on the demo tenant: docs/decisions.md, Task 23
 chunk:
   size: 400               # tokens, sized with jtokkit
@@ -8,7 +8,7 @@ chunk:
 text-search-config: turkish   # Postgres regconfig for to_tsvector / websearch_to_tsquery
 locale: tr   # BCP 47 tag; questions are lowercased with it for the answer cache
 retrieval:                # below both, a question gets no sources; similarities sit higher for this language (Task 22)
-  min-vector-similarity: 0.35
+  min-vector-similarity: 0.40   # Perplexity Embed: off-topic up to 0.47, answerable from 0.50; 0.1 below them (Task 32)
   min-text-score: 0.6
 prompts:
   # The system prompt is the same for every question, so the provider can cache it (docs/decisions.md, Task 24).

@@ -26,7 +26,8 @@ public class RetrievalEvaluation {
     }
 
     public record CaseResult(EvalSet.Case evalCase, List<RetrievedChunk> fused, List<RetrievedChunk> reranked,
-                             RetrievalScore fusedScore, RetrievalScore rerankedScore) {
+                             RetrievalScore fusedScore, RetrievalScore rerankedScore, List<RetrievedChunk> vector,
+                             RetrievalScore vectorScore) {
 
         // the relevance gate gave the question no sources: right for an unanswerable case, a miss for the others
         public boolean gated() {
@@ -54,11 +55,11 @@ public class RetrievalEvaluation {
         List<CaseResult> results = new ArrayList<>();
         for (EvalSet.Case c : set.cases()) {
             pipeline.pace();
-            EvalPipeline.Retrieved r = pipeline.retrieve(tenant, c.question());
+            EvalPipeline.Retrieved r = pipeline.retrieve(tenant, c.question(), true);
             results.add(c.answerable()
                     ? new CaseResult(c, r.fused(), r.reranked(), RetrievalScore.of(c.expected(), r.fused()),
-                    RetrievalScore.of(c.expected(), r.reranked()))
-                    : new CaseResult(c, r.fused(), r.reranked(), null, null));
+                    RetrievalScore.of(c.expected(), r.reranked()), r.vector(), RetrievalScore.of(c.expected(), r.vector()))
+                    : new CaseResult(c, r.fused(), r.reranked(), null, null, r.vector(), null));
         }
         return new Report(set, List.copyOf(results));
     }

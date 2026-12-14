@@ -40,7 +40,8 @@ public class ChunkEmbedder {
         return vectors;
     }
 
-    private static String textFor(TextChunk chunk) {
+    // the text a chunk's vector is made from
+    public static String textFor(TextChunk chunk) {
         return chunk.headingPath().isEmpty()
                 ? chunk.content()
                 : chunk.headingPath() + "\n\n" + chunk.content();
