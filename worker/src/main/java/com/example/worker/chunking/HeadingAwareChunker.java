@@ -21,10 +21,14 @@ public class HeadingAwareChunker implements Chunker {
 
     @Override
     public List<TextChunk> chunk(ParsedDocument document, LanguageProfile.Chunk settings) {
+        // BROKEN ON PURPOSE (Task 33, never merge): a cut every 300 characters, mid-word and mid-sentence, without
+        // headings or overlap. It proves that the retrieval evaluation fails a pull request that harms retrieval.
         List<TextChunk> chunks = new ArrayList<>();
         for (ParsedSection section : document.sections()) {
-            List<String> pieces = cutIntoPieces(section.text(), settings.size());
-            pack(pieces, section.headingPath(), settings, chunks);
+            String text = section.text();
+            for (int start = 0; start < text.length(); start += 300) {
+                emit(List.of(text.substring(start, Math.min(start + 300, text.length()))), "", chunks);
+            }
         }
         return chunks;
     }
