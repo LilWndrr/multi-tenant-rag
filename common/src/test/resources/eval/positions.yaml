@@ -1,0 +1,18 @@
+# passages given by position (line:first-last word), as for text that may not be committed
+tenant: demo-sample
+profile: en
+corpus: sample
+cases:
+  - id: dataset-two-passages
+    type: multi-step
+    language: tr
+    ragturk: {file: kulup.md, n: 1, at: ["3:8-11", "3:1-4 | 1:2-2"]}
+  - id: written-out
+    type: comparison
+    language: en
+    question: q
+    answer: a
+    expected:
+      - file: jobs.md
+        at: "3:1-6"
+        or: [{file: pods.md, at: "3:5-7"}]

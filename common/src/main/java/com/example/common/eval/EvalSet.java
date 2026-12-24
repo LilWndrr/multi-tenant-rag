@@ -2,6 +2,7 @@ package com.example.common.eval;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
+import java.util.Arrays;
 import java.util.List;
 
 // One eval/<tenant>.yaml: the questions a tenant's answers are scored on (eval/README.md, docs/decisions.md, Task 28).
@@ -42,18 +43,43 @@ public record EvalSet(String tenant, String profile, String corpus, Thresholds t
 
     // A retrieved chunk is a hit if it comes from file and, when quote is given, contains it (spaces normalised).
     // A file and a quote rather than a chunk id, so a case stays valid when chunking changes.
+    // at: where the quote is instead of its words, "line:first-last word" (from 1), for text that may not be committed;
+    // the loader reads the words there into quote, so a loaded passage has only the quote.
     // or: other passages that state the same fact, any of which is as good (docs often say a thing in two places).
-    public record Passage(String file, String quote, List<Passage> or) {
+    public record Passage(String file, String quote, String at, List<Passage> or) {
 
         public Passage {
             or = or == null ? List.of() : List.copyOf(or);
         }
 
         public Passage(String file, String quote) {
-            this(file, quote, List.of());
+            this(file, quote, null, List.of());
+        }
+
+        public Passage(String file, String quote, List<Passage> or) {
+            this(file, quote, null, or);
         }
     }
 
     // the n-th question (from 1) the dataset gives for file, in the order of its questions.json
-    public record DatasetRef(String file, Integer n) {}
+    // at: the passages of the file that answer it, each "line:first-last word", or several joined by " | " when any of
+    // them will do. Without it, any chunk of the file counts.
+    public record DatasetRef(String file, Integer n, List<String> at) {
+
+        public DatasetRef {
+            at = at == null ? List.of() : List.copyOf(at);
+        }
+
+        // one passage per entry; the ones after a "|" become its alternatives
+        List<Passage> passages() {
+            if (at.isEmpty()) {
+                return List.of(new Passage(file, null));
+            }
+            return at.stream().map(entry -> {
+                List<Passage> any = Arrays.stream(entry.split("\\|", -1))
+                        .map(position -> new Passage(file, null, position.strip(), List.of())).toList();
+                return new Passage(file, null, any.getFirst().at(), any.subList(1, any.size()));
+            }).toList();
+        }
+    }
 }

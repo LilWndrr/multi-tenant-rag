@@ -65,6 +65,31 @@ class EvalSetsTest {
         assertThat(c.answerable()).isTrue();
     }
 
+    // a position stands for words that may not be committed; loaded, it is an ordinary quote
+    @Test
+    void positions_becomeTheWordsFoundThere() {
+        List<EvalSet.Case> cases = EvalSets.load(resource("positions.yaml"), DATA).cases();
+
+        assertThat(cases.get(0).expected()).containsExactly(
+                new EvalSet.Passage("kulup.md", "Kulüp 1930 yılında kuruldu."),
+                new EvalSet.Passage("kulup.md", "Kulübün iç saha maçları", List.of(new EvalSet.Passage("kulup.md", "Kulüp"))));
+        assertThat(cases.get(1).expected()).containsExactly(new EvalSet.Passage("jobs.md", "A Job retries a failed Pod",
+                List.of(new EvalSet.Passage("pods.md", "smallest deployable unit:"))));
+    }
+
+    @Test
+    void brokenPositions_areReported() {
+        assertThatThrownBy(() -> EvalSets.parse(resource("broken/positions.yaml")))
+                .hasMessageStartingWith("positions.yaml: 3 problem(s)")
+                .hasMessageContaining("not-a-position: position \"3\" is not line:first-last word")
+                .hasMessageContaining("backwards: position \"3:9-2\" is not line:first-last word")
+                .hasMessageContaining("quote-and-position: an expected passage has a quote or a position (at), not both");
+        assertThatThrownBy(() -> EvalSets.load(resource("broken/positions-not-in-corpus.yaml"), DATA))
+                .hasMessageStartingWith("positions-not-in-corpus.yaml: 2 problem(s)")
+                .hasMessageContaining("past-the-line: there is no 3:8-99 in kulup.md")
+                .hasMessageContaining("past-the-file: there is no 40:1-2 in pods.md");
+    }
+
     @Test
     void anUnanswerableCase_expectsNothing() {
         EvalSet.Case c = EvalSets.load(resource("valid.yaml"), DATA).cases().get(3);
@@ -80,7 +105,7 @@ class EvalSetsTest {
         EvalSet set = EvalSets.parse(resource("valid.yaml"));
 
         assertThat(set.cases().get(2).question()).isNull();
-        assertThat(set.cases().get(2).ragturk()).isEqualTo(new EvalSet.DatasetRef("kulup.md", 1));
+        assertThat(set.cases().get(2).ragturk()).isEqualTo(new EvalSet.DatasetRef("kulup.md", 1, null));
     }
 
     // one run shows every mistake, not one per fix

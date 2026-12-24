@@ -455,5 +455,19 @@ Noted while checking: the text came out of the PDF as one section, since a PDF h
   | `tr` Recall@6 / MRR | 1.00 / 1.00 | 1.00 / 1.00 | 0.94 / 0.94 |
 
 - **`en` fails for a real reason:** for 5 of the 34 scored questions the cut split the expected sentence itself, so no chunk could count. Had all 5 been found, Recall@6 would still be about 0.87, below the threshold.
-- **The `tr` set can't see a bad chunker.** Its cases name only the file, so any fragment of the right article counts; the `en` cases also carry a `quote` that the chunk must contain. Until the `tr` cases check the passage itself, their retrieval scores say whether the right article was found, not whether the right chunk was, and they can't compare chunk sizes. To be fixed before Task 34, without copying RAGTurk's text into the repository.
+- **The `tr` set can't see a bad chunker.** Its cases name only the file, so any fragment of the right article counts; the `en` cases also carry a `quote` that the chunk must contain. Until the `tr` cases check the passage itself, their retrieval scores say whether the right article was found, not whether the right chunk was, and they can't compare chunk sizes. Fixed in the next section.
 - **GitHub and a local run gave the same scores**, to the last digit shown: a red check can be reproduced and studied locally.
+
+## The `tr` evaluation set checks the passage, not only the file (2026-12-24)
+
+- **How, without RAGTurk's text:** each case says where the answer is, `at: ["3:11-15"]` (line, first to last word), and the loader reads those words from the downloaded article into the passage's quote (`eval/README.md`). Numbers only are committed. All 32 RAGTurk cases and our 3 comparisons have positions, chosen by reading the articles; a question that needs several facts has several passages, 78 in all, so Recall@6 now asks for every fact.
+- **It now sees the bad chunker of Task 33** (`tr`, reranked, same data as before):
+
+  | Recall@6 / MRR | file only | with positions | needed |
+  |---|---|---|---|
+  | normal chunker | 1.00 / 1.00 | 1.00 / 0.97 | 0.94 / 0.94 |
+  | broken chunker | 1.00 / 1.00 | **0.81 / 0.81** | 0.94 / 0.94 |
+
+- **Labels reviewed for every case**, by the rule in `eval/README.md`: the first run missed one passage, in `own-eurovision-selection`, because its articles state the method twice. Our two Eurovision comparisons got the equally good places as alternatives; no other case had one that states the whole fact. The thresholds stay.
+- **nDCG@6 can't compare chunk sizes.** Its ideal expects every passage in a chunk of its own, so a chunk that holds three of them scores below 1 even in first place (`multi-step`: Recall@6 1.00, nDCG 0.61). For Task 34 compare Recall@6 and MRR, which don't have this problem; no threshold uses nDCG.
+- **The answer evaluation's "cites all" is stricter for `tr`** from now on: a cited chunk must hold the passage. No threshold uses it; don't compare it with earlier runs.

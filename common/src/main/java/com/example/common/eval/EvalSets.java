@@ -19,13 +19,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 // Reads and checks eval/<tenant>.yaml (eval/README.md). A mistake in the set must fail loudly, not quietly lower a
 // score, so every problem found is reported, all at once.
 //   parse: the file on its own (fields, types, ids). Needs nothing else; CI can run it on every change.
-//   load:  parse, then against the downloaded corpus: every expected file exists and holds its quote, and dataset
-//          references are filled in from the dataset's questions.json. Needs ./demo/seed.sh to have run.
+//   load:  parse, then against the downloaded corpus: every expected file exists and holds its quote or
+//          position, whose words are read into the quote, and dataset references are filled in from the dataset's questions.json. Needs ./demo/seed.sh to have run.
 public final class EvalSets {
 
     private static final YAMLMapper YAML = YAMLMapper.builder()
@@ -35,6 +36,7 @@ public final class EvalSets {
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final Pattern ID = Pattern.compile("[a-z0-9][a-z0-9-]*");
     private static final Pattern SPACES = Pattern.compile("\\s+");
+    private static final Pattern POSITION = Pattern.compile("([1-9]\\d{0,5}):([1-9]\\d{0,5})-([1-9]\\d{0,5})");
 
     private EvalSets() {
     }
@@ -76,13 +78,15 @@ public final class EvalSets {
             if (c.expected() == null) {
                 c = c.resolved(c.question(), c.answer(), List.of());   // unanswerable: nothing expected
             }
+            List<EvalSet.Passage> expected = new ArrayList<>();
             for (EvalSet.Passage p : c.expected()) {
-                checkPassage(c.id(), files, p, problems);
+                List<EvalSet.Passage> or = new ArrayList<>();
                 for (EvalSet.Passage other : p.or()) {
-                    checkPassage(c.id(), files, other, problems);
+                    or.add(new EvalSet.Passage(other.file(), quoteOf(c.id(), files, other, problems)));
                 }
+                expected.add(new EvalSet.Passage(p.file(), quoteOf(c.id(), files, p, problems), or));
             }
-            resolved.add(c);
+            resolved.add(c.resolved(c.question(), c.answer(), List.copyOf(expected)));
         }
         fail(file, problems);
         return new EvalSet(set.tenant(), set.profile(), set.corpus(), set.thresholds(), List.copyOf(resolved));
@@ -142,6 +146,10 @@ public final class EvalSets {
         if (c.ragturk().n() == null || c.ragturk().n() < 1) {
             problems.add(at + ": ragturk.n is missing or below 1");
         }
+        for (EvalSet.Passage p : c.ragturk().passages()) {
+            checkPosition(at, p, problems);
+            p.or().forEach(other -> checkPosition(at, other, problems));
+        }
     }
 
     private static void checkWrittenOut(String at, EvalSet.Case c, List<String> problems) {
@@ -179,6 +187,20 @@ public final class EvalSets {
         if (p.quote() != null && p.quote().isBlank()) {
             problems.add(at + ": an expected quote is blank; leave it out to match the whole file");
         }
+        if (p.quote() != null && p.at() != null) {
+            problems.add(at + ": an expected passage has a quote or a position (at), not both");
+        }
+        checkPosition(at, p, problems);
+    }
+
+    private static void checkPosition(String at, EvalSet.Passage p, List<String> problems) {
+        if (p.at() == null) {
+            return;
+        }
+        Matcher m = POSITION.matcher(p.at());
+        if (!m.matches() || Integer.parseInt(m.group(2)) > Integer.parseInt(m.group(3))) {
+            problems.add(at + ": position \"" + p.at() + "\" is not line:first-last word, like 7:1-12");
+        }
     }
 
     private static EvalSet.Case fromDataset(EvalSet.Case c, Map<String, List<Map<String, Object>>> dataset,
@@ -191,8 +213,7 @@ public final class EvalSets {
             return null;
         }
         Map<String, Object> q = forFile.get(n - 1);
-        return c.resolved((String) q.get("question"), (String) q.get("answer"),
-                List.of(new EvalSet.Passage(c.ragturk().file(), null)));
+        return c.resolved((String) q.get("question"), (String) q.get("answer"), c.ragturk().passages());
     }
 
     private static Map<String, List<Map<String, Object>>> datasetQuestions(Path questionsJson) {
@@ -208,15 +229,38 @@ public final class EvalSets {
         return byFile;
     }
 
-    private static void checkPassage(String id, Path files, EvalSet.Passage p, List<String> problems) {
+    // Checks a passage against its file and gives its quote: its own, the words at its position, or null for any chunk.
+    // A problem never repeats the file's words, only the position: they may be text that can't be published.
+    private static String quoteOf(String id, Path files, EvalSet.Passage p, List<String> problems) {
         Path file = files.resolve(p.file()).normalize();
         if (!file.startsWith(files) || !Files.isRegularFile(file)) {
             problems.add(id + ": expected file " + p.file() + " is not in the corpus");
-            return;
+            return null;
+        }
+        if (p.at() != null) {
+            return wordsAt(id, file, p, problems);
         }
         if (p.quote() != null && !normalise(read(file)).contains(normalise(p.quote()))) {
             problems.add(id + ": the quote is not in " + p.file());
         }
+        return p.quote();
+    }
+
+    private static String wordsAt(String id, Path file, EvalSet.Passage p, List<String> problems) {
+        Matcher m = POSITION.matcher(p.at());
+        if (!m.matches()) {
+            throw new IllegalStateException(id + ": position not checked by parse");
+        }
+        int line = Integer.parseInt(m.group(1));
+        int first = Integer.parseInt(m.group(2));
+        int last = Integer.parseInt(m.group(3));
+        List<String> lines = read(file).lines().toList();
+        String[] words = line > lines.size() ? new String[0] : normalise(lines.get(line - 1)).split(" ");
+        if (last > words.length) {
+            problems.add(id + ": there is no " + p.at() + " in " + p.file());
+            return null;
+        }
+        return String.join(" ", Arrays.asList(words).subList(first - 1, last));
     }
 
     // the same text with line breaks and runs of spaces, as Markdown wraps it, compares equal
