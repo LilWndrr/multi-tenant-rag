@@ -1,0 +1,19 @@
+# positions, each wrong in its own way on the file alone
+tenant: demo-sample
+profile: en
+corpus: sample
+cases:
+  - id: not-a-position
+    type: lookup
+    language: tr
+    ragturk: {file: kulup.md, n: 1, at: ["3"]}
+  - id: backwards
+    type: lookup
+    language: tr
+    ragturk: {file: kulup.md, n: 1, at: ["3:1-4 | 3:9-2"]}
+  - id: quote-and-position
+    type: lookup
+    language: en
+    question: q
+    answer: a
+    expected: [{file: jobs.md, quote: Jobs, at: "1:2-2"}]

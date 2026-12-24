@@ -29,7 +29,8 @@ cases:
   - id: cd-ortaklik
     type: lookup
     language: tr
-    ragturk: {file: CD.md, n: 1}  # a dataset question: its text, answer and file are filled in at load time
+    ragturk: {file: CD.md, n: 1, at: ["3:11-15"]}  # a dataset question: its text, answer and file are filled in at
+                                                   # load time; at: line 3, words 11 to 15 of the file answer it
 ```
 
 - **Types:** `lookup` is one fact from one passage. `comparison` sets two things side by side, usually from two
@@ -54,12 +55,18 @@ cases:
   The rule for adding one: it must state the whole fact, not touch on it. To find candidates, run
   `scripts/eval-retrieval.sh` and read the chunks ranked above the expected one in `api/target/eval/*-retrieval.json`,
   for every case and not only the failing ones; otherwise the labels drift toward whatever the system returns.
+- **Positions** (`at`): where the quote is, for text that may not be committed: `line:first-last word`, counted from 1 in
+  the file under `demo/data/<corpus>/files`, words separated by spaces. The loader reads the words there and uses them as
+  the quote. In a `ragturk` reference, `at` is a list with one entry per passage the answer needs, and ` | ` separates
+  places that are equally good: `["3:17-26", "7:120-132 | 15:16-24"]`. A written-out passage takes one `at` in place of
+  `quote`. A changed corpus file (`RAGTURK_REVISION` or the text clean-up in `demo/prepare.py`) moves the words without
+  an error unless the line got too short, so check the positions again after such a change.
 - **Thresholds** (`thresholds`, optional): the scores a run must reach, or `scripts/eval-retrieval.sh` (`recall` at 6 and
   `mrr`, after reranking) and `scripts/eval-answers.sh` (`correct`, `refused`, and at most `hallucinated`) fail. Raise
   them when scores improve for good. Lower one only with the reason in the commit: that is accepting worse answers.
 - **Dataset references** (`ragturk`): the `n`-th question (from 1) that RAGTurk gives for that file, in the order of
-  `demo/data/ragturk-wiki/questions.json`. The case gives only its id, type and language; the loader fills in the
-  question, the answer and the file. The case's type is ours to set: RAGTurk's own categories (factual,
+  `demo/data/ragturk-wiki/questions.json`. The case gives only its id, type, language and positions; the loader fills in
+  the question, the answer and the file. The case's type is ours to set: RAGTurk's own categories (factual,
   interpretation) don't map onto these four.
 
 ## What may be committed

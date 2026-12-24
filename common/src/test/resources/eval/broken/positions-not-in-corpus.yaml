@@ -1,0 +1,15 @@
+# valid on its own; past the end of the line and of the file
+tenant: demo-sample
+profile: en
+corpus: sample
+cases:
+  - id: past-the-line
+    type: lookup
+    language: tr
+    ragturk: {file: kulup.md, n: 1, at: ["3:8-99"]}
+  - id: past-the-file
+    type: lookup
+    language: en
+    question: q
+    answer: a
+    expected: [{file: jobs.md, or: [{file: pods.md, at: "40:1-2"}]}]

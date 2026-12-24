@@ -436,7 +436,7 @@ Noted while checking: the text came out of the PDF as one section, since a PDF h
 - **Switching** (V10, `scripts/reembed.sh`): an HNSW index for the new model's 1024 dimensions replaces Nemotron's; `ReEmbedder` (worker) gives every chunk a vector from its tenant's current model, then deletes the other models' vectors. Until it has run, retrieval finds no vectors for the new model and answers from full-text search alone. Locally: 5,014 chunks in 2.5 minutes.
 - **Costs to 12 decimal places** (V11): at $0.004 per million tokens a short embedding costs $0.000000016, which `model_calls`' 8 decimal places stored as $0.00000002; the live test caught it. `model_calls`, `usage_daily` and `eval_answers` now keep 12.
 - **The relevance gate, measured again** (best vector similarity of a question): `en` off-topic at most 0.21, answerable (eval and Task 22 questions) from 0.29: **0.25** as before. `tr` off-topic 0.30 to 0.47, answerable from 0.50: **0.40** (was 0.35), refusing 5 of 7 off-topic questions; the two left go to the answer model, which refuses them. On the eval sets: no answerable question refused (Nemotron refused `rt-james-tissot`), and 4 of 6 `tr` near misses already refused by the gate.
-- **After the switch** (retrieval on the re-embedded local data): `en` reranked Recall@6 0.97, MRR 0.90; `tr` 1.00, 1.00. `tr` thresholds raised to 0.94. The answer evaluation hasn't been run with the new model yet: its first CI run does that.
+- **After the switch** (retrieval on the re-embedded local data): `en` reranked Recall@6 0.97, MRR 0.90; `tr` 1.00, 1.00. `tr` thresholds raised to 0.94. The first answer evaluation with the new model (on GitHub, 2026-12-14): both languages 91% correct, 6% partial, 3% wrongly refused, 0% hallucinated, every unanswerable question refused. That is one answer per language below Task 31; in `en` it is `own-memory-limit`, the miss named above.
 - **CI** (`.github/workflows`):
   - `eval-retrieval.yml`: on pull requests that change retrieval, ingestion, profiles, the eval sets or the evaluation, and after their merge to `main` (which fills the vector cache pull requests start from); about $0.01.
   - `eval-answers.yml`: only when asked, about $0.16 a run: the Run workflow button (choice of set and repeats), the `run-eval` label on a pull request, or nightly while the repository variable `EVAL_NIGHTLY` is `on`.
@@ -445,3 +445,29 @@ Noted while checking: the text came out of the PDF as one section, since a PDF h
 - **First run on GitHub failed before seeding:** the api, started without a web server only to apply the migrations, refused to start without `ADMIN_TOKEN`, which locally came from `.env`. The web filters (admin token, API keys) are now created only for a web application (`@ConditionalOnWebApplication`): a deployment without the token still refuses to start, a run without a web server needs none. Rehearsed again with only Postgres running, as on GitHub.
 - **What is published:** the repository is public, so only scores and configuration leave the runner. The answers and the CSV sample quote RAGTurk and stay in it.
 
+## Task 33: proof that the gate works (2026-12-24)
+
+- **The test:** [pull request 19](https://github.com/LilWndrr/multi-tenant-rag/pull/19) breaks `HeadingAwareChunker` on purpose: a cut every 300 characters, mid-word, without headings or overlap. The app still builds, starts and answers; only the quality drops. *Retrieval evaluation* failed it, and so did *CI* (11 of the chunker's 12 unit tests). Never merged.
+
+  | Reranked | before | broken chunker | needed |
+  |---|---|---|---|
+  | `en` Recall@6 / MRR | 0.97 / 0.90 | **0.72 / 0.57** | 0.94 / 0.88 |
+  | `tr` Recall@6 / MRR | 1.00 / 1.00 | 1.00 / 1.00 | 0.94 / 0.94 |
+
+- **`en` fails for a real reason:** for 5 of the 34 scored questions the cut split the expected sentence itself, so no chunk could count. Had all 5 been found, Recall@6 would still be about 0.87, below the threshold.
+- **The `tr` set can't see a bad chunker.** Its cases name only the file, so any fragment of the right article counts; the `en` cases also carry a `quote` that the chunk must contain. Until the `tr` cases check the passage itself, their retrieval scores say whether the right article was found, not whether the right chunk was, and they can't compare chunk sizes. Fixed in the next section.
+- **GitHub and a local run gave the same scores**, to the last digit shown: a red check can be reproduced and studied locally.
+
+## The `tr` evaluation set checks the passage, not only the file (2026-12-24)
+
+- **How, without RAGTurk's text:** each case says where the answer is, `at: ["3:11-15"]` (line, first to last word), and the loader reads those words from the downloaded article into the passage's quote (`eval/README.md`). Numbers only are committed. All 32 RAGTurk cases and our 3 comparisons have positions, chosen by reading the articles; a question that needs several facts has several passages, 78 in all, so Recall@6 now asks for every fact.
+- **It now sees the bad chunker of Task 33** (`tr`, reranked, same data as before):
+
+  | Recall@6 / MRR | file only | with positions | needed |
+  |---|---|---|---|
+  | normal chunker | 1.00 / 1.00 | 1.00 / 0.97 | 0.94 / 0.94 |
+  | broken chunker | 1.00 / 1.00 | **0.81 / 0.81** | 0.94 / 0.94 |
+
+- **Labels reviewed for every case**, by the rule in `eval/README.md`: the first run missed one passage, in `own-eurovision-selection`, because its articles state the method twice. Our two Eurovision comparisons got the equally good places as alternatives; no other case had one that states the whole fact. The thresholds stay.
+- **nDCG@6 can't compare chunk sizes.** Its ideal expects every passage in a chunk of its own, so a chunk that holds three of them scores below 1 even in first place (`multi-step`: Recall@6 1.00, nDCG 0.61). For Task 34 compare Recall@6 and MRR, which don't have this problem; no threshold uses nDCG.
+- **The answer evaluation's "cites all" is stricter for `tr`** from now on: a cited chunk must hold the passage. No threshold uses it; don't compare it with earlier runs.
