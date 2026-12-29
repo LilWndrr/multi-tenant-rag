@@ -73,12 +73,27 @@ cases:
   the question, the answer and the file. The case's type is ours to set: RAGTurk's own categories (factual,
   interpretation) don't map onto these four.
 
+- **Dataset references** (`xquad`): an XQuAD question by its id, which is the same in every language. The loader fills in
+  the question, the answer, the file and, as the quote, the answer with a few words of its sentence around it.
+
+## The two-language sets
+
+`eval/parallel/bench-en.yaml` and `bench-tr.yaml` ask the same 127 questions about the same 35 articles, one tenant per
+language, for the benchmark (Phase 5; `docs/decisions.md`, Task 35). Change both together: `EvalFilesTest` fails if
+their cases differ. They are in their own folder so that the scripts and GitHub, which run `eval/*.yaml`, leave them out.
+
+```bash
+python demo/prepare.py --parallel
+LABEL=bench EVALS="$(echo eval/parallel/*.yaml)" scripts/eval-experiment.sh perplexity/pplx-embed-v1-0.6b 1024 400 50
+```
+
 ## What may be committed
 
 | Corpus | Cases | Why |
 |---|---|---|
 | Kubernetes docs | written out, with quotes | CC BY 4.0: anywhere, with credit (© The Kubernetes Authors) |
 | RAGTurk | `ragturk` references only; our own unanswerable cases written out | CC BY-NC-SA 4.0 is share-alike: committing its questions and answers would publish them under that licence, so they are read from the download |
+| XQuAD, SQuAD, SQuAD-TR | `xquad` references; our own questions with positions (`at`), not quotes | SQuAD-TR is CC BY-NC-ND 4.0: changed copies of its text may not be shared |
 | LaRA | **nothing** | no licence stated; it never leaves your machine (`demo/README.md`) |
 
 ## Checks

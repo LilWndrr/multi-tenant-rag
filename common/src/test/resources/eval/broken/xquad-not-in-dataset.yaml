@@ -1,0 +1,9 @@
+# valid on its own; the dataset has no such question
+tenant: demo-sample
+profile: en
+corpus: sample
+cases:
+  - id: no-such-question
+    type: lookup
+    language: en
+    xquad: q99

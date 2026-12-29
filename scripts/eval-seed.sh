@@ -21,7 +21,9 @@ fi
 python=python3
 "$python" -c '' >/dev/null 2>&1 || python=python
 
-"$python" -u -X utf8 demo/prepare.py
+prepare=""
+case "$*" in *eval/parallel/*) prepare=--parallel ;; esac
+"$python" -u -X utf8 demo/prepare.py $prepare
 ./mvnw -q -B install -DskipTests
 # the api owns the migrations: started without a web server, it applies them and exits
 (cd api && ../mvnw -q -B spring-boot:run -Dspring-boot.run.arguments="--spring.main.web-application-type=none --spring.main.banner-mode=off --logging.level.root=WARN")

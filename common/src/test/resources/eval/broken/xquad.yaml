@@ -1,0 +1,22 @@
+tenant: demo-sample
+profile: en
+corpus: sample
+cases:
+  - id: with-question
+    type: lookup
+    language: en
+    question: q
+    xquad: q1
+  - id: unanswerable
+    type: unanswerable
+    language: en
+    xquad: q1
+  - id: both-datasets
+    type: lookup
+    language: en
+    xquad: q1
+    ragturk: {file: kulup.md, n: 1}
+  - id: blank
+    type: lookup
+    language: en
+    xquad: " "

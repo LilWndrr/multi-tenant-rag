@@ -1,0 +1,9 @@
+# cases that refer to a dataset question by its id
+tenant: demo-sample
+profile: en
+corpus: sample
+cases:
+  - id: by-id
+    type: lookup
+    language: tr
+    xquad: q1

@@ -6,11 +6,14 @@ See demo/README.md for the sources and their licences.
 
     python demo/prepare.py            # the demo corpora: Kubernetes docs and the RAGTurk Wikipedia slice
     python demo/prepare.py --local    # also LaRA, for local evaluation only (never deployed)
+    python demo/prepare.py --parallel # also the same articles in two languages, for the benchmark (never deployed)
 
 Standard library only, so it runs anywhere Python 3.9+ does. Re-running reuses what is already downloaded.
 """
 
 import argparse
+import gzip
+import hashlib
 import json
 import random
 import re
@@ -32,6 +35,62 @@ RAGTURK_SAMPLE_SEED = 19   # fixed, so the same articles are picked every time
 
 LARA_COMMIT = "c17155376f4e708bce3c1659facd19886d75a5eb"
 LARA_TYPES = ("book", "paper", "financial")
+
+# SQuAD's address has no version in it, so each file is checked against the hash it had when the questions were chosen
+XQUAD_COMMIT = "7d30520c717524000f0d9d2f9c10a069acd9d285"
+SQUAD_TR_COMMIT = "ddbfca6193400be19f335a1eafd7e341c38e8dae"
+PARALLEL_SOURCES = {
+    "xquad.en.json": (f"https://raw.githubusercontent.com/google-deepmind/xquad/{XQUAD_COMMIT}/xquad.en.json",
+                      "e4c57d1c9143aaa1c5d265ba5987a65f4e69528d2a98f29d6e75019b10344f29"),
+    "xquad.tr.json": (f"https://raw.githubusercontent.com/google-deepmind/xquad/{XQUAD_COMMIT}/xquad.tr.json",
+                      "92179a564774b7696100d144c1e10870d0a966b6fccbdd254a65b9d2ab1971cc"),
+    "squad.en.json": ("https://rajpurkar.github.io/SQuAD-explorer/dataset/dev-v2.0.json",
+                      "80a5225e94905956a6446d296ca1093975c4d3b3260f1d6c8f68bc2ab77182d8"),
+    "squad.tr.json.gz": (f"https://raw.githubusercontent.com/boun-tabi/SQuAD-TR/{SQUAD_TR_COMMIT}/data/squad-tr-dev-v1.0.0.json.gz",
+                         "2630dd72d015111df6a1e7186ef629960ea8f31bd166cf380cfa50e2c8798c82"),
+}
+# SQuAD-TR's own titles are half translated, so these are ours
+PARALLEL_TR_TITLES = {
+    "1973-oil-crisis": "1973 Petrol Krizi",
+    "amazon-rainforest": "Amazon Yağmur Ormanları",
+    "black-death": "Kara Ölüm",
+    "civil-disobedience": "Sivil İtaatsizlik",
+    "computational-complexity-theory": "Hesaplamalı Karmaşıklık Teorisi",
+    "construction": "İnşaat",
+    "ctenophora": "Taraklılar",
+    "economic-inequality": "Ekonomik Eşitsizlik",
+    "european-union-law": "Avrupa Birliği Hukuku",
+    "force": "Kuvvet",
+    "french-and-indian-war": "Fransız ve Kızılderili Savaşı",
+    "fresno-california": "Fresno, Kaliforniya",
+    "geology": "Jeoloji",
+    "harvard-university": "Harvard Üniversitesi",
+    "huguenot": "Huguenotlar",
+    "immune-system": "Bağışıklık Sistemi",
+    "imperialism": "Emperyalizm",
+    "intergovernmental-panel-on-climate-change": "Hükümetlerarası İklim Değişikliği Paneli",
+    "islamism": "İslamcılık",
+    "jacksonville-florida": "Jacksonville, Florida",
+    "normans": "Normanlar",
+    "oxygen": "Oksijen",
+    "packet-switching": "Paket Anahtarlama",
+    "pharmacy": "Eczacılık",
+    "prime-number": "Asal Sayı",
+    "private-school": "Özel Okul",
+    "rhine": "Ren Nehri",
+    "scottish-parliament": "İskoç Parlamentosu",
+    "sky-united-kingdom": "Sky (Birleşik Krallık)",
+    "southern-california": "Güney Kaliforniya",
+    "steam-engine": "Buhar Makinesi",
+    "university-of-chicago": "Chicago Üniversitesi",
+    "victoria-australia": "Victoria (Avustralya)",
+    "warsaw": "Varşova",
+    "yuan-dynasty": "Yuan Hanedanı",
+}
+# XQuAD's Turkish file has these characters decoded wrongly (a degree sign, a fraction bar, quotes, a dash); English has them right
+GARBLED = {"\u00c2\u00b0": "\u00b0", "\u00e2\u201e": "\u2044", "\u00e2\u20ac\u02dc": "\u2018", "\u00e2\u20ac\u2122": "\u2019",
+           "\u00e2\u20ac\u201c": "\u2013"}
+QUOTE_WORDS = 5   # words kept on each side of an answer, so that a short one ("two") still names one place
 
 
 def fetch(url):
@@ -194,9 +253,95 @@ def prepare_lara():
     print(f"lara-32k: {len(list(files.iterdir()))} files, {len(list(queries.iterdir()))} query files")
 
 
+# ---------------------------------------------------------------- the same articles in two languages (XQuAD + SQuAD)
+
+def parallel_source(name):
+    url, expected = PARALLEL_SOURCES[name]
+    cached = DATA / "cache" / "parallel" / name
+    if not cached.exists():
+        body, _ = fetch(url)
+        cached.parent.mkdir(parents=True, exist_ok=True)
+        cached.write_bytes(body)
+    body = cached.read_bytes()
+    if hashlib.sha256(body).hexdigest() != expected:
+        raise OSError(f"{name} is not the version the questions were chosen from; delete {cached} to fetch it again")
+    return json.loads(gzip.decompress(body) if name.endswith(".gz") else body)["data"]
+
+
+def one_line(text):
+    return " ".join(text.split())
+
+
+def repaired(text):
+    for wrong, right in GARBLED.items():
+        text = text.replace(wrong, right)
+    return text
+
+
+def quote_around(paragraph, start, answer, document):
+    """The answer with a few words of its sentence around it, more until the quote is found only once in the document.
+    None if there is no such quote. Not past the sentence: chunks are cut between sentences, and a quote cut in two could never be found."""
+    before, inside, after = paragraph[:start].split(), paragraph[start:start + len(answer)], paragraph[start + len(answer):]
+    # an answer can begin or end inside a word ("1946" in "1946'da"); a quote starts and ends between words
+    if before and not paragraph[start - 1].isspace():
+        inside = before.pop() + inside
+    if after and not after[0].isspace():
+        glued = after.split()[0]
+        inside, after = inside + glued, after[len(glued):]
+    after = after.split()
+    ends = [i for i, word in enumerate(before) if word.endswith((".", "!", "?"))]
+    before = before[ends[-1] + 1:] if ends else before
+    ends = [i for i, word in enumerate([inside] + after) if word.endswith((".", "!", "?"))]
+    after = after[:ends[0]] if ends else after
+    for width in range(QUOTE_WORDS, len(before) + len(after) + QUOTE_WORDS + 1):
+        quote = one_line(" ".join(before[-width:] + [inside] + after[:width]))
+        if document.count(quote) == 1:
+            return quote
+    return None   # its sentence is not enough to tell the place
+
+
+def prepare_parallel():
+    """SQuAD's 35 dev articles whole, in both languages. The professional translation (XQuAD) has 5 paragraphs of each,
+    the ones with questions; the paragraphs between them are SQuAD-TR's machine translation. Question ids match."""
+    squad = {"en": parallel_source("squad.en.json"), "tr": parallel_source("squad.tr.json.gz")}
+    xquad = {lang: parallel_source(f"xquad.{lang}.json") for lang in squad}
+    place = {q["id"]: (a, p) for a, article in enumerate(squad["en"])
+             for p, paragraph in enumerate(article["paragraphs"]) for q in paragraph["qas"]}
+    for lang in squad:
+        texts = [[one_line(p["context"]) for p in article["paragraphs"]] for article in squad[lang]]
+        asked = []
+        for article in xquad[lang]:
+            for paragraph in article["paragraphs"]:
+                at = {place[q["id"]] for q in paragraph["qas"] if q["id"] in place}
+                if len(at) == 1:   # none: the article, or this paragraph, is not in SQuAD 2.0's dev part
+                    a, p = at.pop()
+                    texts[a][p] = one_line(paragraph["context"])
+                    asked.append((a, paragraph))
+        out = DATA / f"parallel-{lang}"
+        files = fresh_dir(out / "files")
+        names = [re.sub(r"[^a-z0-9]+", "-", article["title"].lower()).strip("-") + ".md" for article in squad["en"]]
+        documents = []
+        for a, article in enumerate(squad[lang]):
+            title = PARALLEL_TR_TITLES[names[a][:-3]] if lang == "tr" else article["title"].replace("_", " ")
+            documents.append(f"# {title}\n\n" + "\n\n".join(texts[a]) + "\n")
+            write(files / names[a], repaired(documents[a]))
+        questions = []
+        for a, paragraph in asked:
+            for q in paragraph["qas"]:
+                answer = q["answers"][0]
+                quote = quote_around(paragraph["context"], answer["answer_start"], answer["text"], documents[a])
+                if quote is None:
+                    continue   # a case that asks for this question fails to load
+                questions.append({"id": q["id"], "file": names[a], "question": one_line(q["question"]),
+                                  "answer": one_line(answer["text"]), "quote": quote})
+        write(out / "questions.json", repaired(json.dumps(questions, ensure_ascii=False, indent=1)))
+        print(f"parallel-{lang}: {len(documents)} files, {len(questions)} questions")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--local", action="store_true", help="also prepare LaRA, for local evaluation only")
+    parser.add_argument("--parallel", action="store_true", help="also prepare the two-language benchmark corpus")
     parser.add_argument("--ragturk-articles", type=int, default=300, help="RAGTurk articles to sample (default 300)")
     args = parser.parse_args()
 
@@ -204,6 +349,8 @@ def main():
     prepare_ragturk(args.ragturk_articles)
     if args.local:
         prepare_lara()
+    if args.parallel:
+        prepare_parallel()
 
 
 if __name__ == "__main__":

@@ -1,0 +1,269 @@
+# English half of the parallel benchmark (docs/decisions.md, Task 35): the same questions about the same articles
+# as bench-tr.yaml, case by case. Change both files together. Corpus: python demo/prepare.py --parallel
+tenant: bench-en
+profile: en
+corpus: parallel-en
+cases:
+  # XQuAD questions, by id: their text is filled in from the download
+  - {id: 1973-oil-crisis-1, type: lookup, language: en, xquad: 5726241189a1e219009ac2e1}
+  - {id: amazon-rainforest-1, type: lookup, language: en, xquad: 5725b81b271a42140099d098}
+  - {id: amazon-rainforest-2, type: lookup, language: en, xquad: 572a0bebaf94a219006aa770}
+  - {id: black-death-1, type: lookup, language: en, xquad: 5726534d708984140094c26d}
+  - {id: black-death-2, type: lookup, language: en, xquad: 57264f18f1498d1400e8dbb0}
+  - {id: black-death-3, type: lookup, language: en, xquad: 5726534d708984140094c271}
+  - {id: black-death-4, type: lookup, language: en, xquad: 57265642f1498d1400e8dc6a}
+  - {id: black-death-5, type: lookup, language: en, xquad: 5726534d708984140094c26e}
+  - {id: civil-disobedience-1, type: lookup, language: en, xquad: 5728e07e3acd2414000e00ec}
+  - {id: civil-disobedience-2, type: lookup, language: en, xquad: 5728d63c4b864d1900164f1a}
+  - {id: computational-complexity-theory-1, type: lookup, language: en, xquad: 56e1a0dccd28a01900c67a2e}
+  - {id: construction-1, type: lookup, language: en, xquad: 57273e50dd62a815002e9a03}
+  - {id: construction-2, type: lookup, language: en, xquad: 57273e50dd62a815002e9a04}
+  - {id: construction-3, type: lookup, language: en, xquad: 57273a465951b619008f8701}
+  - {id: ctenophora-1, type: lookup, language: en, xquad: 5726400589a1e219009ac5f1}
+  - {id: ctenophora-2, type: lookup, language: en, xquad: 5726400589a1e219009ac5ee}
+  - {id: ctenophora-3, type: lookup, language: en, xquad: 57268da7f1498d1400e8e3a0}
+  - {id: ctenophora-4, type: lookup, language: en, xquad: 5726400589a1e219009ac5f0}
+  - {id: economic-inequality-1, type: lookup, language: en, xquad: 572a18a4af94a219006aa7e3}
+  - {id: european-union-law-1, type: lookup, language: en, xquad: 57265e455951b619008f70bd}
+  - {id: european-union-law-2, type: lookup, language: en, xquad: 5726a299dd62a815002e8ba2}
+  - {id: french-and-indian-war-1, type: lookup, language: en, xquad: 5733fb7bd058e614000b66ff}
+  - {id: fresno-california-1, type: lookup, language: en, xquad: 5725fe63ec44d21400f3d7dd}
+  - {id: fresno-california-2, type: lookup, language: en, xquad: 5725f00938643c19005aced9}
+  - {id: fresno-california-3, type: lookup, language: en, xquad: 5725f00938643c19005aced7}
+  - {id: fresno-california-4, type: lookup, language: en, xquad: 5725fcbe271a42140099d3ae}
+  - {id: geology-1, type: lookup, language: en, xquad: 57268066708984140094c822}
+  - {id: harvard-university-1, type: lookup, language: en, xquad: 5727d0f73acd2414000ded14}
+  - {id: huguenot-1, type: lookup, language: en, xquad: 57111380a58dae1900cd6bd6}
+  - {id: huguenot-2, type: lookup, language: en, xquad: 57111713a58dae1900cd6c04}
+  - {id: huguenot-3, type: lookup, language: en, xquad: 57111713a58dae1900cd6c03}
+  - {id: immune-system-1, type: lookup, language: en, xquad: 572a04d51d046914007796ce}
+  - {id: immune-system-2, type: lookup, language: en, xquad: 572a0e4b6aef051400155215}
+  - {id: immune-system-3, type: lookup, language: en, xquad: 572a03086aef0514001551a3}
+  - {id: imperialism-1, type: lookup, language: en, xquad: 57309ef18ab72b1400f9c600}
+  - {id: imperialism-2, type: lookup, language: en, xquad: 57309ef18ab72b1400f9c601}
+  - {id: imperialism-3, type: lookup, language: en, xquad: 57309ef18ab72b1400f9c603}
+  - {id: intergovernmental-panel-on-climate-change-1, type: lookup, language: en, xquad: 57293bc91d0469140077919b}
+  - {id: islamism-1, type: lookup, language: en, xquad: 57302700a23a5019007fce8d}
+  - {id: islamism-2, type: lookup, language: en, xquad: 572ffe6fb2c2fd14005686f1}
+  - {id: islamism-3, type: lookup, language: en, xquad: 572ffee1947a6a140053cf16}
+  - {id: jacksonville-florida-1, type: lookup, language: en, xquad: 572824f13acd2414000df593}
+  - {id: jacksonville-florida-2, type: lookup, language: en, xquad: 57281ab63acd2414000df496}
+  - {id: jacksonville-florida-3, type: lookup, language: en, xquad: 572824f13acd2414000df58f}
+  - {id: normans-1, type: lookup, language: en, xquad: 56de10b44396321400ee2594}
+  - {id: normans-2, type: lookup, language: en, xquad: 56de0f6a4396321400ee257f}
+  - {id: oxygen-1, type: lookup, language: en, xquad: 571cb27fdd7acb1400e4c135}
+  - {id: oxygen-2, type: lookup, language: en, xquad: 571c9348dd7acb1400e4c116}
+  - {id: oxygen-3, type: lookup, language: en, xquad: 571c9348dd7acb1400e4c114}
+  - {id: oxygen-4, type: lookup, language: en, xquad: 571c9348dd7acb1400e4c118}
+  - {id: packet-switching-1, type: lookup, language: en, xquad: 57263c78ec44d21400f3dc7b}
+  - {id: pharmacy-1, type: lookup, language: en, xquad: 5726ddf6f1498d1400e8ee08}
+  - {id: pharmacy-2, type: lookup, language: en, xquad: 5726f48df1498d1400e8f0dd}
+  - {id: pharmacy-3, type: lookup, language: en, xquad: 5726f48df1498d1400e8f0dc}
+  - {id: pharmacy-4, type: lookup, language: en, xquad: 5726ddf6f1498d1400e8ee07}
+  - {id: prime-number-1, type: lookup, language: en, xquad: 5729a26d6aef05140015505d}
+  - {id: prime-number-2, type: lookup, language: en, xquad: 57296f293f37b319004783a6}
+  - {id: prime-number-3, type: lookup, language: en, xquad: 57296f293f37b319004783a4}
+  - {id: private-school-1, type: lookup, language: en, xquad: 57275409708984140094dc37}
+  - {id: private-school-2, type: lookup, language: en, xquad: 57275409708984140094dc36}
+  - {id: private-school-3, type: lookup, language: en, xquad: 57274b35f1498d1400e8f5d4}
+  - {id: rhine-1, type: lookup, language: en, xquad: 572ffd75b2c2fd14005686e5}
+  - {id: rhine-2, type: lookup, language: en, xquad: 57300a9a04bcaa1900d77066}
+  - {id: rhine-3, type: lookup, language: en, xquad: 572fffb404bcaa1900d76fef}
+  - {id: rhine-4, type: lookup, language: en, xquad: 572fffb404bcaa1900d76ff3}
+  - {id: scottish-parliament-1, type: lookup, language: en, xquad: 572fdb17b2c2fd1400568521}
+  - {id: scottish-parliament-2, type: lookup, language: en, xquad: 572fadcbb2c2fd140056832d}
+  - {id: scottish-parliament-3, type: lookup, language: en, xquad: 572fc8a904bcaa1900d76d22}
+  - {id: scottish-parliament-4, type: lookup, language: en, xquad: 572fcc43b2c2fd140056847f}
+  - {id: sky-united-kingdom-1, type: lookup, language: en, xquad: 57096b66200fba1400367fa8}
+  - {id: sky-united-kingdom-2, type: lookup, language: en, xquad: 57097c8fed30961900e841f4}
+  - {id: sky-united-kingdom-3, type: lookup, language: en, xquad: 570966e0200fba1400367f51}
+  - {id: sky-united-kingdom-4, type: lookup, language: en, xquad: 57096b66200fba1400367fa7}
+  - {id: sky-united-kingdom-5, type: lookup, language: en, xquad: 57097d63ed30961900e841fe}
+  - {id: southern-california-1, type: lookup, language: en, xquad: 5706149552bb891400689880}
+  - {id: southern-california-2, type: lookup, language: en, xquad: 5706074552bb8914006897d7}
+  - {id: steam-engine-1, type: lookup, language: en, xquad: 57115ff82419e314009555c5}
+  - {id: steam-engine-2, type: lookup, language: en, xquad: 57115ff82419e314009555c6}
+  - {id: steam-engine-3, type: lookup, language: en, xquad: 57114e8d50c2381900b54a5c}
+  - {id: steam-engine-4, type: lookup, language: en, xquad: 57115bf350c2381900b54a93}
+  - {id: steam-engine-5, type: lookup, language: en, xquad: 57115bf350c2381900b54a94}
+  - {id: university-of-chicago-1, type: lookup, language: en, xquad: 572855973acd2414000df929}
+  - {id: university-of-chicago-2, type: lookup, language: en, xquad: 57284d484b864d1900164904}
+  - {id: university-of-chicago-3, type: lookup, language: en, xquad: 57286951ff5b5019007da211}
+  - {id: university-of-chicago-4, type: lookup, language: en, xquad: 572855973acd2414000df928}
+  - {id: university-of-chicago-5, type: lookup, language: en, xquad: 57284d484b864d1900164902}
+  - {id: victoria-australia-1, type: lookup, language: en, xquad: 570d28bdb3d812140066d4a7}
+  - {id: victoria-australia-2, type: lookup, language: en, xquad: 570d2f5bfed7b91900d45ccf}
+  - {id: victoria-australia-3, type: lookup, language: en, xquad: 570d3468b3d812140066d545}
+  - {id: warsaw-1, type: lookup, language: en, xquad: 57338007d058e614000b5bdd}
+  - {id: warsaw-2, type: lookup, language: en, xquad: 57339c16d058e614000b5ec9}
+  - {id: warsaw-3, type: lookup, language: en, xquad: 5733834ed058e614000b5c29}
+  - {id: yuan-dynasty-1, type: lookup, language: en, xquad: 57287d4a2ca10214002da3e8}
+  - {id: yuan-dynasty-2, type: lookup, language: en, xquad: 572881d34b864d1900164a5a}
+  - {id: yuan-dynasty-3, type: lookup, language: en, xquad: 57286fa83acd2414000df9e8}
+  - {id: yuan-dynasty-4, type: lookup, language: en, xquad: 572881d34b864d1900164a5b}
+
+  # our own; positions, not quotes, because the text may not be committed in every language
+  - id: amazon-droughts
+    type: comparison
+    language: en
+    question: "How did the 2005 and 2010 droughts in the Amazon differ in the area affected and the carbon dioxide released?"
+    answer: "2010 was larger: about 1,160,000 square miles against 734,000 in 2005, and 8 gigatons released against 5."
+    expected:
+      - {file: amazon-rainforest.md, at: "43:24-35"}
+      - {file: amazon-rainforest.md, at: "43:84-92"}
+  - id: dora-fay
+    type: comparison
+    language: en
+    question: "Compare what Hurricane Dora and Tropical Storm Fay did to Jacksonville."
+    answer: "Dora (1964) had the strongest effect, with sustained hurricane-force winds; Fay (2008) left parts of the city in darkness for four days."
+    expected:
+      - {file: jacksonville-florida.md, at: "39:89-97"}
+      - {file: jacksonville-florida.md, at: "39:139-155"}
+  - id: car-plants
+    type: comparison
+    language: en
+    question: "Which was due to close its factories in Victoria first, Ford or Toyota?"
+    answer: "Ford, in October 2016; Toyota planned to close in 2017."
+    expected:
+      - {file: victoria-australia.md, at: "25:47-57"}
+      - {file: victoria-australia.md, at: "25:79-83"}
+  - id: warsaw-protestants
+    type: comparison
+    language: en
+    question: "Did the Protestant share of Warsaw's population rise or fall between 1901 and 1909?"
+    answer: "It fell, from 2.8% to 2.4%."
+    expected:
+      - {file: warsaw.md, at: "57:29-30"}
+      - {file: warsaw.md, at: "57:41-43"}
+  - id: plague-norway-venice
+    type: comparison
+    language: en
+    question: "Which lost a larger share of its people to plague: Norway in 1348–50 or Venice in 1576–77?"
+    answer: "Norway: over 60%, against almost a third in Venice."
+    expected:
+      - {file: black-death.md, at: "43:151-156"}
+      - {file: black-death.md, at: "43:111-120"}
+  - id: sky-orbits
+    type: comparison
+    language: en
+    question: "From which orbital positions were Sky's analogue and digital services broadcast?"
+    answer: "Analogue from 19.2°E, digital from 28.5°E."
+    expected:
+      - {file: sky-united-kingdom.md, at: "25:13-21"}
+      - {file: sky-united-kingdom.md, at: "25:26-32"}
+  - id: victoria-gauges
+    type: comparison
+    language: en
+    question: "How wide is the track most Victorian railway lines use, and how wide is the one its two narrow gauge tourist railways use?"
+    answer: "1,600 mm on most lines, 760 mm on the two tourist railways."
+    expected:
+      - {file: victoria-australia.md, at: "41:25-29"}
+      - {file: victoria-australia.md, at: "41:68-74"}
+  - id: jacksonville-white-share
+    type: comparison
+    language: en
+    question: "What share of Jacksonville's population was non-Hispanic white in 1970, and to what level did it fall later?"
+    answer: "75.8% in 1970; it fell to 55.1%."
+    expected:
+      - {file: jacksonville-florida.md, at: "23:126-132"}
+  - id: constantinople-epidemics
+    type: comparison
+    language: en
+    question: "Were more plague epidemics recorded in Constantinople in the first or the second half of the 18th century?"
+    answer: "In the first half: 37 between 1701 and 1750, against 31 between 1751 and 1800."
+    expected:
+      - {file: black-death.md, at: "47:72-80"}
+      - {file: black-death.md, at: "47:88-92"}
+  - id: san-mateo-founder
+    type: multi-step
+    language: en
+    question: "Who had founded the fort that the Spanish renamed San Mateo?"
+    answer: "René Goulaine de Laudonnière, who established it as Fort Caroline in 1564."
+    expected:
+      - {file: jacksonville-florida.md, at: "11:42-52"}
+      - {file: jacksonville-florida.md, at: "11:116-120"}
+  - id: jacksonville-pier
+    type: multi-step
+    language: en
+    question: "In which year did the storm happen that damaged the Jacksonville Beach pier after it had been rebuilt?"
+    answer: "2008, Tropical Storm Fay."
+    expected:
+      - {file: jacksonville-florida.md, at: "39:210-217"}
+      - {file: jacksonville-florida.md, at: "39:139-142"}
+  - id: chicago-second-plan
+    type: multi-step
+    language: en
+    question: "Which law complex was designed by the architect of the University of Chicago's second master plan?"
+    answer: "The Laird Bell Law Quadrangle, by Eero Saarinen."
+    expected:
+      - {file: university-of-chicago.md, at: "23:18-27"}
+      - {file: university-of-chicago.md, at: "23:43-52"}
+  - id: harvard-bridge
+    type: multi-step
+    language: en
+    question: "Which bridge would you cross to walk from Harvard's Cambridge campus to Harvard Stadium?"
+    answer: "The John W. Weeks Bridge, over the Charles River."
+    expected:
+      - {file: harvard-university.md, at: "25:12-26"}
+      - {file: harvard-university.md, at: "25:30-44"}
+  - id: fresno-interstate-9
+    type: multi-step
+    language: en
+    question: "Which area's population centers does the highway connect that would most likely become Interstate 9?"
+    answer: "California's Central Valley: the highway is State Route 99."
+    expected:
+      - {file: fresno-california.md, at: "55:102-106"}
+      - {file: fresno-california.md, at: "53:5-22"}
+  - id: konwiktorska-club
+    type: multi-step
+    language: en
+    question: "Why was the football club with its home ground on Konwiktorska Street relegated in 2013?"
+    answer: "Polonia Warsaw was relegated because of its disastrous financial situation."
+    expected:
+      - {file: warsaw.md, at: "91:35-41"}
+      - {file: warsaw.md, at: "91:60-65"}
+  - id: merit-triad
+    type: multi-step
+    language: en
+    question: "Which university was the last of the three to join Merit's first network, and how long after the other two were connected?"
+    answer: "Michigan State University, in October 1972, ten months after the first connection in December 1971."
+    expected:
+      - {file: packet-switching.md, at: "29:64-68"}
+      - {file: packet-switching.md, at: "29:98-109"}
+  - id: retired-network
+    type: multi-step
+    language: en
+    question: "Which company helped build the network that Internet2 retired in 2007?"
+    answer: "Qwest; the network was Abilene."
+    expected:
+      - {file: packet-switching.md, at: "43:25-35"}
+      - {file: packet-switching.md, at: "43:79-81"}
+  - id: rhineland-gap
+    type: multi-step
+    language: en
+    question: "How many years after the allies left the Rhineland did the German army move back in?"
+    answer: "Six years: the allies left in 1930 and the army re-occupied it in 1936."
+    expected:
+      - {file: rhine.md, at: "85:71-85"}
+  - id: clerkenwell-bodies
+    type: multi-step
+    language: en
+    question: "How does the form of plague spread that the bodies from Clerkenwell pointed to?"
+    answer: "Through the air: they supported the pneumonic form, which attacks the lungs first."
+    expected:
+      - {file: black-death.md, at: "35:185-192"}
+      - {file: black-death.md, at: "35:238-244"}
+
+  # not in the articles, though the articles are about the subject
+  - {id: weeks-bridge-length, type: unanswerable, language: en, question: "How long is the John W. Weeks Bridge?"}
+  - {id: regenstein-height, type: unanswerable, language: en, question: "How tall is the Regenstein Library?"}
+  - {id: warsaw-metro-ticket, type: unanswerable, language: en, question: "How much does a metro ticket cost in Warsaw?"}
+  - {id: msp-salary, type: unanswerable, language: en, question: "How much is a member of the Scottish Parliament paid a year?"}
+  - {id: setanta-subscribers, type: unanswerable, language: en, question: "How many subscribers did Setanta Sports have in 2007?"}
+  - {id: route-99-speed-limit, type: unanswerable, language: en, question: "What is the speed limit on State Route 99 in Fresno?"}
+  - {id: toyota-victoria-jobs, type: unanswerable, language: en, question: "How many people worked at Toyota's plant in Victoria?"}
+  - {id: rhine-gorge-visitors, type: unanswerable, language: en, question: "How many tourists visit the Rhine Gorge each year?"}
+  - {id: arpanet-cost, type: unanswerable, language: en, question: "How much did it cost to build ARPANET?"}
+  - {id: technician-pay, type: unanswerable, language: en, question: "What does a pharmacy technician earn on average?"}
+  - {id: jacksonville-passengers, type: unanswerable, language: en, question: "How many passengers does Jacksonville's airport handle a year?"}
+  - {id: harvard-mba-fees, type: unanswerable, language: en, question: "What are the yearly tuition fees for an MBA at Harvard Business School?"}
