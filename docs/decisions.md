@@ -530,3 +530,12 @@ Noted while checking: the text came out of the PDF as one section, since a PDF h
 - **A 400-token chunk is not the same amount of text:** 284 words on average in English, 121 in Turkish (582 against 1,032 chunks). Six Turkish chunks give the model less than half the text, so compare at equal words as well as at equal tokens.
 - **Recall@6 is near its ceiling.** Compare R@1 and MRR, and the steps before the reranker. With 115 questions, a difference of a few points is noise.
 - **Limits to state:** the Turkish is translated, not written in Turkish; the paragraphs around the right ones are machine-translated, so the right ones may stand out by style; questions the model already knew are missing on purpose.
+
+## Task 36: the benchmark's design (2026-12-29)
+
+**`benchmark/DESIGN.md`**, written before any full run: variants, measures, expectations with the rule that decides each, order, money, failures, and the question samples. Where it differs from the plan, and why:
+
+- **One run per question instead of three,** except for the baseline, to stay under $4. The answer model runs at temperature 0; the baseline's three runs measure how much answers vary anyway.
+- **`simple` against stemming is scored on search only,** and the whole-corpus reference on 30 questions instead of all.
+- **A variant with equal words per chunk** is new: 400 tokens hold 284 English words but 121 Turkish ones, so comparing at equal tokens alone would mix the language with the amount of text.
+- **Expectations can end undecided,** not only confirmed or refuted: with 115 answerable questions a gap of a few points can't be told from chance.
