@@ -150,4 +150,4 @@ Variant 7 (30; the pilot uses the first of the lookups, comparisons and unanswer
 
 ## Changes after the first full run
 
-None yet.
+- **2026-12-29, before any grading by hand:** the hand check has two parts. The published agreement comes from 80 random verdicts per language, no question twice. 98% of all verdicts are "correct", so these say little about the rest: every different answer the judge marked down is added (4 in English, 8 in Turkish beyond the random ones), mixed in without a mark, and reported on its own. The person also ticks questions or sources that are hard to understand, because reading the lost answers showed awkward translations. That tick changes no score. `benchmark/judge_check.py` draws the sample and computes the agreement.
