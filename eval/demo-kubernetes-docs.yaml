@@ -5,8 +5,9 @@
 tenant: demo-kubernetes-docs
 profile: en
 corpus: kubernetes-docs
-# A run below these fails (eval/README.md). Measured 2026-12-14 (retrieval, Perplexity Embed): 0.97, 0.90; 2026-12-07 (answers): 0.94, 1.00, 0.00
-thresholds: {recall: 0.94, mrr: 0.88, correct: 0.85, refused: 0.85, hallucinated: 0.05}
+# A run below these fails (eval/README.md). Measured 2026-12-25: 0.96, 0.86 (retrieval); 0.89, 1.00, 0.00 (answers).
+# recall and mrr were 0.94 and 0.88 before the hard- cases; the older cases still score 0.97, 0.90 (Task 34).
+thresholds: {recall: 0.93, mrr: 0.83, correct: 0.85, refused: 0.85, hallucinated: 0.05}
 cases:
 
   # --- lookup: one fact from one passage -------------------------------------------------------------------------
@@ -328,6 +329,9 @@ cases:
     expected:
       - file: concepts-workloads-pods-downward-api.md
         quote: "`resource: limits.memory`"
+        or:
+          - file: concepts-workloads-pods-downward-api.md
+            quote: information about themselves or the cluster without using the Kubernetes client
 
   - id: limitrange-default-limit
     type: multi-step
@@ -351,6 +355,161 @@ cases:
             quote: the scheduler tries to remove Pods with lower priority
           - file: concepts-scheduling-eviction-pod-priority-preemption.md
             quote: one or more lower priority Pods get evicted from the Node
+
+  # --- harder: worded unlike the page, or several facts, from long pages. Written from the documents before any
+  # configuration was scored on them (Task 34) ---
+
+  - id: hard-crash-restart-wait
+    type: lookup
+    language: en
+    question: "My container keeps crashing. Why does Kubernetes wait longer before each new attempt, and how long can that wait get?"
+    answer: "The kubelet restarts it with an exponential backoff delay (10s, 20s, 40s and so on), capped at 300 seconds (5 minutes)."
+    expected:
+      - file: concepts-workloads-pods-pod-lifecycle.md
+        quote: "that is capped at 300 seconds (5 minutes)"
+        or:
+          - {file: concepts-workloads-pods-pod-lifecycle.md, quote: "increase exponentially by 2x each restart until a maximum delay of 60s (instead of 300s"}
+
+  - id: hard-batch-gives-up
+    type: lookup
+    language: en
+    question: "If I set nothing, how many times is a failing batch task tried again before Kubernetes gives up on it?"
+    answer: "6 times: a Job's backoffLimit is 6 by default."
+    expected:
+      - file: concepts-workloads-controllers-job.md
+        quote: "`.spec.backoffLimit` is set by default to 6"
+
+  - id: hard-slow-boot
+    type: lookup
+    language: en
+    question: "My application needs two minutes to boot and is killed before it is ready. What should I configure?"
+    answer: "A startup probe: liveness and readiness probes don't run until it succeeds. (A longer initialDelaySeconds on the liveness probe also delays it.)"
+    expected:
+      - file: concepts-workloads-pods-probes.md
+        quote: "readiness probes until the startup probe succeeds"
+        or:
+          - {file: concepts-workloads-pods-probes.md, quote: "`initialDelaySeconds` or use a [startup probe]"}
+          - {file: concepts-workloads-pods-pod-lifecycle.md, quote: "readiness probes until the startup probe succeeds"}
+          - {file: concepts-workloads-pods-pod-lifecycle.md, quote: "`initialDelaySeconds` or use a startup probe"}
+
+  - id: hard-node-lost
+    type: lookup
+    language: en
+    question: "A machine in the cluster drops off the network. How long do its Pods stay assigned to it before they are evicted?"
+    answer: "5 minutes by default (300 seconds)."
+    expected:
+      - file: concepts-scheduling-eviction-taint-and-toleration.md
+        quote: "Nodes for 5 minutes after one of these problems is detected"
+        or:
+          - {file: concepts-scheduling-eviction-taint-and-toleration.md, quote: "with `tolerationSeconds=300`"}
+          - {file: concepts-architecture-nodes.md, quote: "waits 5 minutes between marking the node as `Unknown`"}
+
+  - id: hard-shared-volume
+    type: lookup
+    language: en
+    question: "Can two Pods on the same machine write to a volume that only one node may mount?"
+    answer: "Yes: ReadWriteOnce limits the volume to one node, but several Pods on that node can read from and write to it. ReadWriteOncePod limits it to one Pod."
+    expected:
+      - file: concepts-storage-persistent-volumes.md
+        quote: "mode still can allow multiple pods to access"
+
+  - id: hard-overlapping-policies
+    type: lookup
+    language: en
+    question: "Two network rules select the same Pod and allow different sources. Which one wins?"
+    answer: "Neither: network policies are additive and don't conflict, so traffic allowed by either of them is allowed."
+    expected:
+      - file: concepts-services-networking-network-policies.md
+        quote: "Network policies do not conflict; they are additive"
+        or:
+          - {file: concepts-services-networking-network-policies.md, quote: "The effects of those `ingress` lists combine additively"}
+
+  - id: hard-budget-hardware-failure
+    type: lookup
+    language: en
+    question: "Does a disruption budget protect my application when a server's hardware fails?"
+    answer: "No. Involuntary disruptions can't be prevented by a PodDisruptionBudget, though they count against it."
+    expected:
+      - file: concepts-workloads-pods-disruptions.md
+        quote: "cannot be prevented by PDBs"
+
+  - id: hard-config-edit-reaches-pod
+    type: comparison
+    language: en
+    question: "I edited a ConfigMap. Does a running container see the new value when it reads it from a mounted file, and when it reads it from an environment variable?"
+    answer: "From a mounted file yes, after a delay (not with a subPath mount); from an environment variable no, the Pod has to be restarted."
+    expected:
+      - file: concepts-configuration-configmap.md
+        quote: "projected keys are eventually updated as well"
+      - file: concepts-configuration-configmap.md
+        quote: "ConfigMaps consumed as environment variables are not updated automatically"
+
+  - id: hard-config-size
+    type: comparison
+    language: en
+    question: "Which can hold more data, a ConfigMap or a Secret?"
+    answer: "Neither: both are limited to 1 MiB."
+    expected:
+      - file: concepts-configuration-configmap.md
+        quote: "ConfigMap cannot exceed 1 MiB"
+      - file: concepts-configuration-secret.md
+        quote: "Individual Secrets are limited to 1MiB"
+
+  - id: hard-over-cpu-vs-memory
+    type: comparison
+    language: en
+    question: "What happens to a container that wants more CPU than its limit, compared with one that uses more memory than its limit?"
+    answer: "CPU use is throttled and the container keeps running; going over the memory limit can get it OOM-killed."
+    expected:
+      - file: concepts-configuration-manage-resources-containers.md
+        quote: "`cpu` limits are enforced by CPU throttling"
+        or:
+          - {file: concepts-configuration-manage-resources-containers.md, quote: "The CPU limit defines a hard ceiling"}
+          - {file: concepts-security-multi-tenancy.md, quote: "either be throttled or killed, based on the resource type"}
+      - file: concepts-configuration-manage-resources-containers.md
+        quote: "limits are enforced by the kernel with out of memory (OOM) kills"
+        or:
+          - {file: concepts-configuration-manage-resources-containers.md, quote: "allocate more memory than this limit, the Linux kernel out-of-memory subsystem"}
+          - {file: concepts-configuration-manage-resources-containers.md, quote: "shows that the container tried to use more memory than its limit"}
+          - {file: concepts-security-multi-tenancy.md, quote: "either be throttled or killed, based on the resource type"}
+
+  - id: hard-ordered-scale-down
+    type: multi-step
+    language: en
+    question: "When I scale down a set of ordered database Pods, which one stops first, and is its disk deleted?"
+    answer: "The Pod with the highest ordinal goes first (reverse order), and its volume is not deleted."
+    expected:
+      - file: concepts-workloads-controllers-statefulset.md
+        quote: "they are terminated in reverse order"
+      - file: concepts-workloads-controllers-statefulset.md
+        quote: "will _not_ delete the volumes associated with the"
+        or:
+          - {file: concepts-workloads-controllers-statefulset.md, quote: "PersistentVolume Claims are not deleted when the Pods, or StatefulSet are deleted"}
+
+  - id: hard-every-replica-address
+    type: multi-step
+    language: en
+    question: "A client needs the addresses of all replicas, not one load-balanced address. What do I create, and what does its DNS name return?"
+    answer: "A headless Service (clusterIP: None); its DNS name resolves to the IPs of all the Pods it selects."
+    expected:
+      - file: concepts-services-networking-service.md
+        quote: "for the cluster IP address (`.spec.clusterIP`)"
+        or:
+          - {file: concepts-services-networking-service.md, quote: "For headless Services, a cluster IP is not allocated"}
+          - {file: concepts-services-networking-service.md, quote: "To define a headless Service, you make a Service with"}
+      - file: concepts-services-networking-dns-pod-service.md
+        quote: "this resolves to the set of IPs of all of the Pods selected by the Service"
+
+  - id: hard-stuck-rollout
+    type: multi-step
+    language: en
+    question: "A rollout is stuck because the new image can't be pulled. Which setting makes Kubernetes report it, and does it go back to the old version by itself?"
+    answer: "progressDeadlineSeconds: when it passes, the Deployment reports ProgressDeadlineExceeded. Kubernetes takes no other action, so it doesn't roll back."
+    expected:
+      - file: concepts-workloads-controllers-deployment.md
+        quote: "denotes the number of seconds the Deployment controller waits before indicating"
+      - file: concepts-workloads-controllers-deployment.md
+        quote: "Kubernetes takes no action on a stalled Deployment"
 
   # --- unanswerable: near misses, checked absent from all 187 pages ----------------------------------------------
 

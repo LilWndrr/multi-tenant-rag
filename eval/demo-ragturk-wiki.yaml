@@ -10,7 +10,7 @@
 tenant: demo-ragturk-wiki
 profile: tr
 corpus: ragturk-wiki
-# A run below these fails (eval/README.md). Measured 2026-12-24 (retrieval): 1.00, 0.97; 2026-12-07 (answers): 0.94, 1.00, 0.00
+# A run below these fails (eval/README.md). Measured 2026-12-25: 1.00, 0.98 (retrieval); 0.95, 1.00, 0.00 (answers)
 thresholds: {recall: 0.94, mrr: 0.94, correct: 0.85, refused: 0.83, hallucinated: 0.05}
 cases:
 
@@ -98,6 +98,157 @@ cases:
         at: "3:13-20"
       - file: 2023_D_nya_G_re___ampiyonas____Kad_nlar_serbest_53.md
         at: "3:12-19"
+
+  # --- harder: worded unlike the page, or several facts, from long articles. Written from the documents before any
+  # configuration was scored on them (Task 34) ---
+
+  - id: hard-mucevher-parasi
+    type: lookup
+    language: tr
+    question: "Paris'te açık artırmayla satılan padişah mücevherlerinin parası devletin eline neden hiç geçmedi?"
+    answer: "Satışı yürüten Fransız mücevher uzmanı Robert Linzeler parayı bankaya yatırmadı, zimmetine geçirdi."
+    expected:
+      - file: II__Abd_lhamid.md
+        at: "43:1003-1014"
+
+  - id: hard-en-tuzlu-kiyi
+    type: lookup
+    language: tr
+    question: "Hazar Denizi'nin suyu en çok hangi ülkenin kıyısında tuzludur?"
+    answer: "İran kıyısında; bu bölgeye çok az su akar."
+    expected:
+      - file: Hazar_Denizi.md
+        at: "27:101-110"
+
+  - id: hard-para-degeri-duserse
+    type: lookup
+    language: tr
+    question: "Parasını başka bir paraya bağlayan bir devlet, parası hedefin çok altına inerse ne yapar?"
+    answer: "Döviz rezervlerini satar ve piyasadan kendi parasını satın alır."
+    expected:
+      - file: Sabit_kur.md
+        at: "19:101-109"
+
+  - id: hard-kopek-duydugu
+    type: lookup
+    language: tr
+    question: "Köpeklerin duyduğu ama insanların duymadığı düdüğü kim tasarladı?"
+    answer: "Francis Galton."
+    expected:
+      - file: Ses.md
+        at: "31:23-33"
+
+  - id: hard-kolonya-erkek-parfumu
+    type: comparison
+    language: tr
+    question: "Kolonyada mı, yoksa çoğu erkek parfümünün temeli olan türde mi daha çok koku maddesi bulunur? Oranları nedir?"
+    answer: "Eau de toilette'te daha çok: %5-15 (genellikle %10); kolonyada %3-8 (genellikle %5)."
+    expected:
+      - file: Parf_m.md
+        at: "11:161-164"
+      - file: Parf_m.md
+        at: "11:176-179"
+
+  - id: hard-medrese-tipleri
+    type: comparison
+    language: tr
+    question: "Selçuklu medreselerinin iki tipi avluları bakımından nasıl ayrılır?"
+    answer: "Birincisinde avlu açıktır ve çevresinde eyvanlar bulunur; Anadolu'ya özgü ikincisinde avlu kubbe ya da tonozla örtülüdür."
+    expected:
+      - file: Anadolu_Sel_uklu_mimarisi.md
+        at: "19:21-30"
+      - file: Anadolu_Sel_uklu_mimarisi.md
+        at: "19:121-134"
+
+  - id: hard-kuzey-guney-hazar
+    type: comparison
+    language: tr
+    question: "Hazar'ın kuzeyi ile güneyi derinlik ve su miktarı bakımından ne kadar farklıdır?"
+    answer: "Kuzeyde ortalama derinlik 5-6 metredir ve su hacminin %1'inden azı bulunur; güneyde derinlik 1.000 metreyi aşar ve hacmin yaklaşık %66'sı bulunur."
+    expected:
+      - file: Hazar_Denizi.md
+        at: "31:107-119"
+      - file: Hazar_Denizi.md
+        at: "31:149-156"
+        or:
+          - {file: Hazar_Denizi.md, at: "3:292-297"}
+          - {file: Hazar_Denizi.md, at: "27:178-183"}
+          - {file: Hazar_Denizi.md, at: "143:112-117"}
+      - file: Hazar_Denizi.md
+        at: "31:161-172"
+
+  - id: hard-yilan-ve-baht
+    type: comparison
+    language: tr
+    question: "Avrupa'daki Yılan uygulamasında paralar ne kadar dalgalanabiliyordu, Tayland'ın parası ise neye bağlanmıştı?"
+    answer: "Yılan'da merkezi oranların %2,25 üstüne ya da altına çıkabiliyordu; Baht ABD dolarına bağlıydı."
+    expected:
+      - file: Sabit_kur.md
+        at: "51:43-51"
+      - file: Sabit_kur.md
+        at: "55:31-35"
+        or:
+          - {file: Sabit_kur.md, at: "55:50-55"}
+
+  - id: hard-sultani-kim-buyuttu
+    type: multi-step
+    language: tr
+    question: "II. Abdülhamid'i annesi öldükten sonra kim büyüttü, yanında hangi kardeşi de vardı?"
+    answer: "Babasının çocuksuz eşi Piristû Kadın Efendi; Cemile Sultan'ı da onunla birlikte büyüttü."
+    expected:
+      - file: II__Abd_lhamid.md
+        at: "7:41-48"
+      - file: II__Abd_lhamid.md
+        at: "7:68-75"
+
+  - id: hard-volga-iki-yuzu
+    type: multi-step
+    language: tr
+    question: "Volga Nehri Hazar için neden hem vazgeçilmez hem de zararlıdır?"
+    answer: "Denize akan suyun yaklaşık %80'ini sağlar, ama büyük miktarda arıtılmamış kanalizasyon ve endüstriyel atık da taşır."
+    expected:
+      - file: Hazar_Denizi.md
+        at: "39:14-18"
+        or:
+          - {file: Hazar_Denizi.md, at: "35:57-64"}
+          - {file: Hazar_Denizi.md, at: "3:248-252"}
+      - file: Hazar_Denizi.md
+        at: "39:55-62"
+
+  - id: hard-yarim-saat-sonra
+    type: multi-step
+    language: tr
+    question: "Parfüm sıkıldıktan ancak yarım saat sonra fark edilen notalar hangileridir, örnekleri nelerdir?"
+    answer: "Temel notalar; örnekleri tütün, amber ve misktir."
+    expected:
+      - file: Parf_m.md
+        at: "31:181-186"
+      - file: Parf_m.md
+        at: "31:187-195"
+
+  - id: hard-emir-saltuk
+    type: multi-step
+    language: tr
+    question: "Erzurum'daki Emir Saltuk Türbesi'nin tabanı kaç köşelidir ve üzerinde hangi hayvan motifi görülür?"
+    answer: "Tabanı sekizgendir; üzerinde çift başlı kartal motifi vardır."
+    expected:
+      - file: Anadolu_Sel_uklu_mimarisi.md
+        at: "23:72-81"
+      - file: Anadolu_Sel_uklu_mimarisi.md
+        at: "51:21-26"
+
+  - id: hard-azeri-ilkler
+    type: multi-step
+    language: tr
+    question: "Azerbaycan'da operanın temelini, ilk caz orkestrasını ve ilk senfoniyi kimler attı ya da yazdı?"
+    answer: "Operayı 1907'de Üzeyir Hacıbeyov başlattı, ilk caz orkestrasını 1930'larda Tofik Kuliyev ve Niyazi kurdu, ilk senfoniyi 1947'de Amirov yazdı."
+    expected:
+      - file: Azerbaycan_m_zi_i.md
+        at: "35:2-9"
+      - file: Azerbaycan_m_zi_i.md
+        at: "43:3-12"
+      - file: Azerbaycan_m_zi_i.md
+        at: "39:64-71"
 
   # --- unanswerable: near misses, checked absent from all 300 articles (ours) ------------------------------------
 

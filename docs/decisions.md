@@ -471,3 +471,34 @@ Noted while checking: the text came out of the PDF as one section, since a PDF h
 - **Labels reviewed for every case**, by the rule in `eval/README.md`: the first run missed one passage, in `own-eurovision-selection`, because its articles state the method twice. Our two Eurovision comparisons got the equally good places as alternatives; no other case had one that states the whole fact. The thresholds stay.
 - **nDCG@6 can't compare chunk sizes.** Its ideal expects every passage in a chunk of its own, so a chunk that holds three of them scores below 1 even in first place (`multi-step`: Recall@6 1.00, nDCG 0.61). For Task 34 compare Recall@6 and MRR, which don't have this problem; no threshold uses nDCG.
 - **The answer evaluation's "cites all" is stricter for `tr`** from now on: a cited chunk must hold the passage. No threshold uses it; don't compare it with earlier runs.
+
+## Task 34: experiments per language, and the profiles' defaults (2026-12-25)
+
+- **Defaults, both profiles: unchanged.** Perplexity Embed V1 0.6B, chunks of 400 tokens with 50 overlap, Cohere Rerank 5 Fast. 400 had been a guess until now; no other combination scored better by more than one question.
+- **Harder questions first.** With scores near 1.00 a better configuration had no room to show. 13 `hard-` cases per language: worded unlike the page ("is killed before it is ready" for a startup probe), or several facts from a long one. Written from the documents before any configuration was scored. In `en` they are harder (0.92 / 0.76 against 0.97 / 0.90 for the older cases); in `tr` everything is still found, so **the `tr` set can show that a configuration is worse, not that one is better**.
+- **How:** `scripts/eval-experiment.sh` puts a model and chunk size into a copy of the working tree and scores it in a throwaway Postgres; every model gets the same HNSW index, and the relevance gate is off. Overlap is an eighth of the size. Qwen3 Embedding 8B was left out: slow, and too many dimensions for the index (Task 32).
+- **Retrieval, after reranking** (47 `en` and 48 `tr` questions):
+
+  | Recall@6 / MRR | `en` | `tr` |
+  |---|---|---|
+  | Perplexity, 200 | 0.91 / 0.83 | 0.98 / 0.96 |
+  | **Perplexity, 400** | **0.96 / 0.87** | **1.00 / 0.98** |
+  | Perplexity, 800 | 0.96 / 0.88 | 1.00 / 0.98 |
+  | BGE-M3, 200 | 0.87 / 0.81 | 0.98 / 0.96 |
+  | BGE-M3, 400 | 0.94 / 0.88 | 1.00 / 0.98 |
+  | BGE-M3, 800 | 0.93 / 0.87 | 1.00 / 0.98 |
+
+  One question is about 0.02, so only 200 is clearly behind. It stays behind when it may send 12 chunks for the same number of tokens (0.93 and 0.98): it separates facts that belong together.
+- **Answers, 400 against 800** (Perplexity, each question once): 89% correct in `en` and 96% in `tr` with both, 0% hallucinated, every unanswerable question refused. 800 puts 23% (`en`) and 59% (`tr`) more text into the prompt, so 400 stays. The difference is less than double because chunks never cross a heading and many sections are short.
+- **The reranker** (Perplexity, 400), retrieval without and with it:
+
+  | Recall@6 / MRR | without | with |
+  |---|---|---|
+  | `en` | 0.84 / 0.60 | 0.96 / 0.87 |
+  | `tr` | 1.00 / 0.90 | 1.00 / 0.98 |
+
+  In `tr` the same passages reach the prompt either way, so its answers were scored too, each question three times: 137 of 144 correct with and without it, 18 of 18 refusals. Without it the first token came after 0.9 s instead of 1.3 s, and an answer cost 18% less. **Kept on anyway:** the wiki articles are short and the questions name their subject, which makes retrieval easy, and a profile serves every tenant of its language. This measures the corpus as much as the language; the parallel dataset of Phase 5 separates the two and should decide it.
+- **Labels reviewed in all six configurations** (the rule from Task 32): two passages answered a question and weren't labelled, the introduction of the downward API page (`own-memory-limit`, which only BGE-M3 found and had been marked down for) and a second statement of the restart delay's limit (`hard-crash-restart-wait`). Both are alternatives now, and the retrieval tables of the six runs count them; the reranker table and the answer runs' retrieval were scored before: at Perplexity 400 they move only the `en` MRR, by 0.001.
+- **What still fails** in `en` with the defaults: `own-memory-limit`, `hard-config-size` (the Secret's size limit) and `hard-ordered-scale-down` (what happens to the volume). The missing passage isn't among the 20 candidates, so a limit on chunks per document in the top 6, proposed in Task 30, wouldn't help; the comparisons it was meant for are all found now.
+- **Thresholds** from today's settings with the gate on (`en` 0.96 / 0.86, `tr` 1.00 / 0.98; no answerable question refused by the gate): `en` recall 0.94 to 0.93 and MRR 0.88 to 0.83. That is because of the harder questions, not of worse retrieval: the older ones score 0.97 / 0.90 as before. The others stay.
+- **Gate 4** is met: scores per tenant on every pull request that touches retrieval, thresholds from the best measured run, and the defaults of both profiles written down here.

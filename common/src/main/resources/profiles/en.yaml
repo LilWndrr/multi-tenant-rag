@@ -1,9 +1,9 @@
 # Everything language-specific lives here; Java code only sees the profile id ("en").
-embedding-model: perplexity/pplx-embed-v1-0.6b   # chosen on the eval sets: docs/decisions.md, Task 32
+embedding-model: perplexity/pplx-embed-v1-0.6b   # chosen on the eval sets: docs/decisions.md, Tasks 32 and 34
 embedding-dimensions: 1024   # must match the model's index (V10: halfvec(1024))
-reranker: cohere/rerank-5-fast   # measured on the demo tenant: docs/decisions.md, Task 23
+reranker: cohere/rerank-5-fast  # without it Recall@6 falls from 0.96 to 0.84 (Task 34)
 chunk:
-  size: 400               # tokens, sized with jtokkit
+  size: 400               # tokens, sized with jtokkit; 200 scored worse, 800 no better (Task 34)
   overlap: 50
 text-search-config: english   # Postgres regconfig for to_tsvector / websearch_to_tsquery
 locale: en   # BCP 47 tag; questions are lowercased with it for the answer cache
