@@ -539,3 +539,10 @@ Noted while checking: the text came out of the PDF as one section, since a PDF h
 - **`simple` against stemming is scored on search only,** and the whole-corpus reference on 30 questions instead of all.
 - **A variant with equal words per chunk** is new: 400 tokens hold 284 English words but 121 Turkish ones, so comparing at equal tokens alone would mix the language with the amount of text.
 - **Expectations can end undecided,** not only confirmed or refuted: with 115 answerable questions a gap of a few points can't be told from chance.
+
+## Task 37: tokens for the same content (2026-12-29)
+
+- **Result** (`benchmark/RESULTS.md`): for the same 35 articles the answer model reads 1.88 times as many tokens in Turkish, the embedding model 1.50 times, BGE-M3 0.99 times. Per word it is 2.41, 1.92 and 1.26. H1 is confirmed.
+- **How it is counted:** from each model's usage response, one article at a time, less what the request adds around the text (4 tokens for the chat model, 2 per input for BGE-M3, none for Perplexity). The embedding models get one paragraph per input, since BGE-M3 takes about 8,000 tokens at once and some articles are longer. BGE-M3's count was the same at both providers that served it.
+- **BGE-M3 is not a reason to switch back.** Embedding the whole corpus costs a fraction of a cent with either model, and the two scored about the same in Task 34. The tokens that cost money are the answer model's.
+- **The listed price is not the price we pay.** OpenRouter lists the cheapest provider ($0.05 per million for DeepSeek V4.1 Flash); our pinned DeepInfra charged about $0.15. This run cost $0.09 instead of the $0.05 estimated. Estimate from `model_calls` or from the pinned provider's price.
