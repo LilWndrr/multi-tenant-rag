@@ -61,7 +61,7 @@ public class AnswerJudge {
     private final ModelGateway modelGateway;
     private final String model;
 
-    public AnswerJudge(ModelGateway modelGateway, @Value("${rag.eval.judge-model:google/gemini-3.8-flash}") String model) {
+    public AnswerJudge(ModelGateway modelGateway, @Value("${rag.eval.judge-model:moonshotai/kimi-k3.2-flash}") String model) {
         this.modelGateway = modelGateway;
         this.model = model;
     }
