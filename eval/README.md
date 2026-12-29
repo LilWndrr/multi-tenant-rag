@@ -64,6 +64,10 @@ cases:
 - **Thresholds** (`thresholds`, optional): the scores a run must reach, or `scripts/eval-retrieval.sh` (`recall` at 6 and
   `mrr`, after reranking) and `scripts/eval-answers.sh` (`correct`, `refused`, and at most `hallucinated`) fail. Raise
   them when scores improve for good. Lower one only with the reason in the commit: that is accepting worse answers.
+- **Harder cases** (`hard-`): worded unlike the document, or needing several facts from a long one, and written from the
+  documents before any configuration was scored on them (Task 34). The prefix only lets them be scored on their own.
+- **Another configuration** (embedding model, chunk size, no reranker): `scripts/eval-experiment.sh` scores one in a
+  throwaway database. Read what outranks the labels in every configuration before comparing them.
 - **Dataset references** (`ragturk`): the `n`-th question (from 1) that RAGTurk gives for that file, in the order of
   `demo/data/ragturk-wiki/questions.json`. The case gives only its id, type, language and positions; the loader fills in
   the question, the answer and the file. The case's type is ours to set: RAGTurk's own categories (factual,

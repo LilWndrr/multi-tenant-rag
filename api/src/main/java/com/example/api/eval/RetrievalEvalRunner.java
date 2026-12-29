@@ -63,6 +63,8 @@ public class RetrievalEvalRunner implements ApplicationRunner {
                     "bestVectorSimilarity", r.vector().isEmpty() ? 0 : r.vector().getFirst().score()));
         }
         for (RetrievalEvaluation.CaseResult r : report.scored()) {
+            rows.add(Map.of("case", r.evalCase().id(), "type", r.evalCase().type(), "vector", scores(r.vectorScore()),
+                    "fused", scores(r.fusedScore()), "reranked", scores(r.rerankedScore())));
             for (int i = 0; i < r.reranked().size(); i++) {
                 RetrievedChunk chunk = r.reranked().get(i);
                 rows.add(Map.of("case", r.evalCase().id(), "position", i + 1, "file", chunk.fileName(),
@@ -71,5 +73,10 @@ public class RetrievalEvalRunner implements ApplicationRunner {
             }
         }
         return rows;
+    }
+
+    // case by case, so two configurations can be compared on the same questions (scripts/eval-experiment.sh)
+    private static Map<String, Object> scores(RetrievalScore score) {
+        return Map.of("recallAt", score.recallAt(), "reciprocalRank", score.reciprocalRank());
     }
 }
