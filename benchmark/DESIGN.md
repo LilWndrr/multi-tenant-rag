@@ -36,7 +36,7 @@ One thing changes at a time, compared with variant 1.
 - **Search:** Recall@1 and MRR. Recall@6 is reported, but it was already 1.00 in both languages after the reranker, so it can't show a gap there.
 - **Answers:** the share judged correct (main score); partly correct; wrongly refused; answers with a claim no source supports; unanswerable questions rightly refused.
 - **Cost:** dollars per right answer, from the provider's usage, without the judge. Indexing cost separately.
-- **Speed:** time to the first token and to the whole answer, median and 95th percentile. English and Turkish questions alternate, so a slow hour hits both.
+- **Speed:** time to the first token and to the whole answer, median and 95th percentile. English and Turkish questions alternate, so a slow hour hits both (except in variant 7, see Order and money).
 - **Tokens per word** for each model (Task 37).
 
 All of them per language and per question type. Comparison and multi-step have 9 and 10 questions, which is too few for conclusions on their own.
@@ -80,11 +80,13 @@ Hard limit: **$4** of the $7.49 on the account, pilot included. The key gets thi
 | Pilot: 20 questions per language on variants 1 and 3, and 3 on variant 7 | 86 | $0.30 |
 | Variants 1 to 4 and 6: answers, search and reranking | 1,778 | $0.35 |
 | Grading them, at up to $0.001 each | about 1,600 | $1.60 |
-| Variant 7 with grading | 60 | $1.40 |
+| Variant 7 with grading, if the provider's cache works | 60 | $0.40 to $1.40 |
 | Embeddings and search-only runs | | $0.15 |
-| **Total** | | **$3.80** |
+| **Total** | | **up to $3.80** |
 
 The estimates are high on purpose: the judge's price per answer is a guess until the pilot. After the pilot they are replaced by measured prices, and the full runs start only if the total fits.
+
+**Variant 7 is the uncertain one.** The 35 articles are 196,000 tokens in English and 369,000 in Turkish for the answer model (Task 37). DeepInfra charged us about $0.15 per million, so 30 questions per language cost about $2.50 at full price. Repeated text is far cheaper when it comes from the provider's cache, so variant 7 asks its questions back to back, one language after the other, and does not alternate. The pilot measures how much is really cached; without it, variant 7 gets as many questions as the limit allows, in the order of the list below, the same ones in both languages.
 
 **Order of the full runs:** search scores of 1 to 6; then answers for 1 (first run), 4, 3, 6, 2, 7, and last the second and third runs of 1. If the money runs out, what is missing is missing from the end of this list, and the results say so.
 
