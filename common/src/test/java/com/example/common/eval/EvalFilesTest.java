@@ -6,10 +6,14 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
 
-// The repo's own eval/*.yaml files: a broken case fails the build, not the next evaluation run.
+import static org.assertj.core.api.Assertions.assertThat;
+
+// The repo's own eval files, eval/parallel included: a broken case fails the build, not the next evaluation run.
 // Against the corpus only where it has been downloaded (./demo/seed.sh); CI has no demo/data, so there it parses only.
 class EvalFilesTest {
 
@@ -20,7 +24,27 @@ class EvalFilesTest {
     }
 
     private static List<Path> evalFiles() throws IOException {
-        Path dir = repoPath("eval");
+        List<Path> files = new ArrayList<>(yamlFiles(repoPath("eval")));
+        files.addAll(yamlFiles(repoPath("eval/parallel")));
+        return files;
+    }
+
+    // the benchmark's two sets ask the same questions of the same articles, or their scores can't be compared
+    @Test
+    void theParallelSets_haveTheSameCases() {
+        List<EvalSet> sets = Stream.of("en", "tr")
+                .map(language -> EvalSets.parse(repoPath("eval/parallel/bench-" + language + ".yaml"))).toList();
+
+        assertThat(shapes(sets.getFirst())).isEqualTo(shapes(sets.getLast()));
+    }
+
+    // everything but the wording and where in the file the words are
+    private static List<List<Object>> shapes(EvalSet set) {
+        return set.cases().stream().map(c -> Arrays.<Object>asList(c.id(), c.type(), c.xquad(),
+                c.expected() == null ? null : c.expected().stream().map(EvalSet.Passage::file).toList())).toList();
+    }
+
+    private static List<Path> yamlFiles(Path dir) throws IOException {
         if (!Files.isDirectory(dir)) {
             return List.of();
         }

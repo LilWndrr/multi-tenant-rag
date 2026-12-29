@@ -64,6 +64,23 @@ tenants' documents through the API and uploads them again.
 - **Questions:** the dataset's 2 questions per article (600 here), with answers and the ids of the chunks that answer
   them, are saved to `demo/data/ragturk-wiki/questions.json` for the evaluation set (Phase 4).
 
+## The parallel articles (benchmark only)
+
+`python demo/prepare.py --parallel` writes the same 35 articles in English (`parallel-en`) and Turkish (`parallel-tr`).
+`seed.sh` doesn't upload them: `scripts/eval-experiment.sh` puts them in a throwaway database (`eval/README.md`).
+
+- **Sources**, each checked against a fixed hash:
+  - [XQuAD](https://github.com/google-deepmind/xquad), commit `7d30520c717524000f0d9d2f9c10a069acd9d285`: 5 paragraphs
+    per article with their questions, translated by professionals.
+  - [SQuAD 2.0](https://rajpurkar.github.io/SQuAD-explorer/), the dev file: the whole English articles.
+  - [SQuAD-TR](https://github.com/boun-tabi/SQuAD-TR), commit `ddbfca6193400be19f335a1eafd7e341c38e8dae`: the same
+    articles machine-translated into Turkish.
+- **Licences:** XQuAD and SQuAD are [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/). SQuAD-TR is
+  [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/): non-commercial, and changed copies may not be
+  shared. So the files stay on your machine: never deploy or commit them; publish scores only, with credit.
+- **Changes we make:** the paragraphs of an article are joined into one document under a title, XQuAD's Turkish replaces
+  SQuAD-TR's where both exist, the Turkish titles are ours, and wrongly decoded characters are repaired.
+
 ## LaRA (local evaluation only)
 
 - **Source:** [Alibaba-NLP/LaRA](https://github.com/Alibaba-NLP/LaRA), `datasets/32k` and the matching

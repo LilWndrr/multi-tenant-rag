@@ -65,6 +65,28 @@ class EvalSetsTest {
         assertThat(c.answerable()).isTrue();
     }
 
+    // the same id gives the same question in every language's corpus, with the words around its answer as the passage
+    @Test
+    void aReferenceById_getsItsQuestionAnswerAndPassageFromTheDataset() {
+        EvalSet.Case c = EvalSets.load(resource("xquad.yaml"), DATA).cases().getFirst();
+
+        assertThat(c.question()).isEqualTo("Kulüp ne zaman kuruldu?");
+        assertThat(c.answer()).isEqualTo("1930 yılında.");
+        assertThat(c.expected()).containsExactly(new EvalSet.Passage("kulup.md", "Kulüp 1930 yılında"));
+    }
+
+    @Test
+    void brokenReferencesById_areReported() {
+        assertThatThrownBy(() -> EvalSets.parse(resource("broken/xquad.yaml")))
+                .hasMessageStartingWith("xquad.yaml: 4 problem(s)")
+                .hasMessageContaining("with-question: a xquad case takes its question, answer and file from the dataset")
+                .hasMessageContaining("unanswerable: xquad questions all have answers")
+                .hasMessageContaining("both-datasets: a case refers to one dataset, ragturk or xquad, not both")
+                .hasMessageContaining("blank: xquad has no question id");
+        assertThatThrownBy(() -> EvalSets.load(resource("broken/xquad-not-in-dataset.yaml"), DATA))
+                .hasMessageContaining("no-such-question: the dataset has no question q99");
+    }
+
     // a position stands for words that may not be committed; loaded, it is an ordinary quote
     @Test
     void positions_becomeTheWordsFoundThere() {

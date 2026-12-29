@@ -502,3 +502,30 @@ Noted while checking: the text came out of the PDF as one section, since a PDF h
 - **What still fails** in `en` with the defaults: `own-memory-limit`, `hard-config-size` (the Secret's size limit) and `hard-ordered-scale-down` (what happens to the volume). The missing passage isn't among the 20 candidates, so a limit on chunks per document in the top 6, proposed in Task 30, wouldn't help; the comparisons it was meant for are all found now.
 - **Thresholds** from today's settings with the gate on (`en` 0.96 / 0.86, `tr` 1.00 / 0.98; no answerable question refused by the gate): `en` recall 0.94 to 0.93 and MRR 0.88 to 0.83. That is because of the harder questions, not of worse retrieval: the older ones score 0.97 / 0.90 as before. The others stay.
 - **Gate 4** is met: scores per tenant on every pull request that touches retrieval, thresholds from the best measured run, and the defaults of both profiles written down here.
+
+## Task 35: the parallel dataset (2026-12-29)
+
+**Decision: XQuAD's questions on SQuAD's full articles, in English and Turkish.** 35 articles, 1,204 paragraphs per language (152,000 English words, 119,000 Turkish). 127 questions, the same in both: 96 XQuAD lookups, 9 comparisons and 10 multi-step questions of ours, 12 unanswerable ones of ours. Files: `eval/parallel/`, `demo/prepare.py --parallel`.
+
+- **Earlier studies:** we found none that runs the same content in Turkish and English through a whole RAG pipeline and compares its parts and its cost. That is a search result, not proof. One paper could not be opened and must be read before we claim it: a TMLR submission that lists Turkish XQuAD among its data ([OpenReview](https://openreview.net/pdf/76419f50d3f790d31e57518a58790e5b90a91d17.pdf)).
+  - [Qi et al. 2025](https://arxiv.org/html/2504.00597) is the closest: XQuAD with the right paragraph handed to the model, no search. Six models scored 74 to 87% in English and 49 to 68% in Turkish. An answer counts only if it contains the reference word for word, which may punish Turkish endings; we grade with a judge.
+  - [Futurepedia](https://arxiv.org/abs/2410.21970): eight parallel languages, not Turkish, no retrieval. [RAGTurk](https://arxiv.org/abs/2602.03652) and [Türkel et al. 2026](https://arxiv.org/abs/2608.26192): Turkish only.
+- **XQuAD alone was too easy.** With its 240 paragraphs, vector search had the right one in the top 6 for 100% (en) and 99.4% (tr) of 156 questions, and first for 94 and 95%. SQuAD has the whole articles and SQuAD-TR the same ones in Turkish, paragraph for paragraph. With them the right one came first for 85 and 81% (116 questions).
+- **The model knew many answers.** Asked without documents, DeepSeek V4.1 Flash got 44% (en) and 37% (tr) of the first 156 right. Our own questions got the same test, and 9 of 28 written were known or guessed. Only questions it failed in both languages are in the set, so an answer has to come from the documents. This was one run with one model: another answer model needs the check again.
+- **How the lookups were chosen:** two random draws (fixed seeds); unclear and mistranslated questions removed by hand; then the test above; then each had to be answerable from its own paragraph in both languages (Gemini 3.8 Flash; 7 more removed). Our own passed that last check too, one of them after rewording.
+- **Translation:** XQuAD's Turkish is professional but not free of errors: in one paragraph Harvard cuts its holdings *to* $230 million instead of *by* it. Questions we saw it affect are out.
+- **Passages must stay inside a sentence.** The chunker cuts between sentences. Four Turkish passages first ran across a cut, so no chunk could match them, and Turkish scored 0.97 at Recall@6 where the truth was 1.00. No English one did. `quote_around` now keeps to the answer's sentence; check that every passage is in some chunk before believing a difference between languages.
+
+**First scores**, today's settings (400 tokens, reranker on, gate off), 115 answerable questions:
+
+| | R@1 en / tr | R@6 en / tr | MRR en / tr |
+|---|---|---|---|
+| vector only | 0.73 / 0.77 | 1.00 / 0.94 | 0.85 / 0.85 |
+| fused | 0.89 / 0.85 | 1.00 / 0.98 | 0.94 / 0.91 |
+| reranked | 0.97 / 0.95 | 1.00 / 1.00 | 0.99 / 0.98 |
+
+**For the design (Task 36):**
+
+- **A 400-token chunk is not the same amount of text:** 284 words on average in English, 121 in Turkish (582 against 1,032 chunks). Six Turkish chunks give the model less than half the text, so compare at equal words as well as at equal tokens.
+- **Recall@6 is near its ceiling.** Compare R@1 and MRR, and the steps before the reranker. With 115 questions, a difference of a few points is noise.
+- **Limits to state:** the Turkish is translated, not written in Turkish; the paragraphs around the right ones are machine-translated, so the right ones may stand out by style; questions the model already knew are missing on purpose.

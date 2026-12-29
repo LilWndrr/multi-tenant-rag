@@ -60,10 +60,11 @@ public final class EvalSets {
         Path files = corpus.resolve("files").toAbsolutePath().normalize();
         if (!Files.isDirectory(files)) {
             throw new IllegalStateException(file.getFileName() + ": corpus not found at " + files
-                    + "; run ./demo/seed.sh to download it");
+                    + "; run ./demo/seed.sh to download it (demo/prepare.py --parallel for the parallel corpora)");
         }
         List<String> problems = new ArrayList<>();
         Map<String, List<Map<String, Object>>> dataset = null;
+        Map<String, Map<String, Object>> byId = null;
         List<EvalSet.Case> resolved = new ArrayList<>();
         for (EvalSet.Case c : set.cases()) {
             if (c.ragturk() != null) {
@@ -74,6 +75,18 @@ public final class EvalSets {
                 if (c == null) {
                     continue;
                 }
+            }
+            if (c.xquad() != null) {
+                if (byId == null) {
+                    byId = questionsById(corpus.resolve("questions.json"));
+                }
+                Map<String, Object> q = byId.get(c.xquad());
+                if (q == null) {
+                    problems.add(c.id() + ": the dataset has no question " + c.xquad());
+                    continue;
+                }
+                c = c.resolved((String) q.get("question"), (String) q.get("answer"),
+                        List.of(new EvalSet.Passage((String) q.get("file"), (String) q.get("quote"))));
             }
             if (c.expected() == null) {
                 c = c.resolved(c.question(), c.answer(), List.of());   // unanswerable: nothing expected
@@ -124,8 +137,15 @@ public final class EvalSets {
             if (c.language() == null || Locale.forLanguageTag(c.language()).getLanguage().isEmpty()) {
                 problems.add(at + ": language is missing or not a language tag like en or tr");
             }
-            if (c.ragturk() != null) {
+            if (c.ragturk() != null && c.xquad() != null) {
+                problems.add(at + ": a case refers to one dataset, ragturk or xquad, not both");
+            } else if (c.ragturk() != null) {
                 checkDatasetRef(at, c, problems);
+            } else if (c.xquad() != null) {
+                checkTakesItsTextFromTheDataset(at, c, "xquad", problems);
+                if (c.xquad().isBlank()) {
+                    problems.add(at + ": xquad has no question id");
+                }
             } else {
                 checkWrittenOut(at, c, problems);
             }
@@ -133,13 +153,17 @@ public final class EvalSets {
     }
 
     // the dataset gives the question, the answer and the file, so the case gives none of them
-    private static void checkDatasetRef(String at, EvalSet.Case c, List<String> problems) {
+    private static void checkTakesItsTextFromTheDataset(String at, EvalSet.Case c, String dataset, List<String> problems) {
         if (c.question() != null || c.answer() != null || c.expected() != null) {
-            problems.add(at + ": a ragturk case takes its question, answer and file from the dataset; remove them");
+            problems.add(at + ": a " + dataset + " case takes its question, answer and file from the dataset; remove them");
         }
         if (c.type() == EvalSet.Type.UNANSWERABLE) {
-            problems.add(at + ": ragturk questions all have answers; an unanswerable case is written out");
+            problems.add(at + ": " + dataset + " questions all have answers; an unanswerable case is written out");
         }
+    }
+
+    private static void checkDatasetRef(String at, EvalSet.Case c, List<String> problems) {
+        checkTakesItsTextFromTheDataset(at, c, "ragturk", problems);
         if (c.ragturk().file() == null || c.ragturk().file().isBlank()) {
             problems.add(at + ": ragturk.file is missing");
         }
@@ -217,16 +241,27 @@ public final class EvalSets {
     }
 
     private static Map<String, List<Map<String, Object>>> datasetQuestions(Path questionsJson) {
+        Map<String, List<Map<String, Object>>> byFile = new HashMap<>();
+        for (Map<String, Object> q : readQuestions(questionsJson)) {
+            byFile.computeIfAbsent((String) q.get("file"), f -> new ArrayList<>()).add(q);
+        }
+        return byFile;
+    }
+
+    private static Map<String, Map<String, Object>> questionsById(Path questionsJson) {
+        Map<String, Map<String, Object>> byId = new HashMap<>();
+        for (Map<String, Object> q : readQuestions(questionsJson)) {
+            byId.put((String) q.get("id"), q);
+        }
+        return byId;
+    }
+
+    private static List<Map<String, Object>> readQuestions(Path questionsJson) {
         if (!Files.isRegularFile(questionsJson)) {
             throw new IllegalStateException("dataset questions not found at " + questionsJson
                     + "; run ./demo/seed.sh to download them");
         }
-        List<Map<String, Object>> all = JSON.readValue(questionsJson.toFile(), new TypeReference<>() {});
-        Map<String, List<Map<String, Object>>> byFile = new HashMap<>();
-        for (Map<String, Object> q : all) {
-            byFile.computeIfAbsent((String) q.get("file"), f -> new ArrayList<>()).add(q);
-        }
-        return byFile;
+        return JSON.readValue(questionsJson.toFile(), new TypeReference<>() {});
     }
 
     // Checks a passage against its file and gives its quote: its own, the words at its position, or null for any chunk.

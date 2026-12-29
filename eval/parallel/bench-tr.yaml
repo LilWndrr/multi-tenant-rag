@@ -1,0 +1,269 @@
+# Turkish half of the parallel benchmark (docs/decisions.md, Task 35): the same questions about the same articles
+# as bench-en.yaml, case by case. Change both files together. Corpus: python demo/prepare.py --parallel
+tenant: bench-tr
+profile: tr
+corpus: parallel-tr
+cases:
+  # XQuAD questions, by id: their text is filled in from the download
+  - {id: 1973-oil-crisis-1, type: lookup, language: tr, xquad: 5726241189a1e219009ac2e1}
+  - {id: amazon-rainforest-1, type: lookup, language: tr, xquad: 5725b81b271a42140099d098}
+  - {id: amazon-rainforest-2, type: lookup, language: tr, xquad: 572a0bebaf94a219006aa770}
+  - {id: black-death-1, type: lookup, language: tr, xquad: 5726534d708984140094c26d}
+  - {id: black-death-2, type: lookup, language: tr, xquad: 57264f18f1498d1400e8dbb0}
+  - {id: black-death-3, type: lookup, language: tr, xquad: 5726534d708984140094c271}
+  - {id: black-death-4, type: lookup, language: tr, xquad: 57265642f1498d1400e8dc6a}
+  - {id: black-death-5, type: lookup, language: tr, xquad: 5726534d708984140094c26e}
+  - {id: civil-disobedience-1, type: lookup, language: tr, xquad: 5728e07e3acd2414000e00ec}
+  - {id: civil-disobedience-2, type: lookup, language: tr, xquad: 5728d63c4b864d1900164f1a}
+  - {id: computational-complexity-theory-1, type: lookup, language: tr, xquad: 56e1a0dccd28a01900c67a2e}
+  - {id: construction-1, type: lookup, language: tr, xquad: 57273e50dd62a815002e9a03}
+  - {id: construction-2, type: lookup, language: tr, xquad: 57273e50dd62a815002e9a04}
+  - {id: construction-3, type: lookup, language: tr, xquad: 57273a465951b619008f8701}
+  - {id: ctenophora-1, type: lookup, language: tr, xquad: 5726400589a1e219009ac5f1}
+  - {id: ctenophora-2, type: lookup, language: tr, xquad: 5726400589a1e219009ac5ee}
+  - {id: ctenophora-3, type: lookup, language: tr, xquad: 57268da7f1498d1400e8e3a0}
+  - {id: ctenophora-4, type: lookup, language: tr, xquad: 5726400589a1e219009ac5f0}
+  - {id: economic-inequality-1, type: lookup, language: tr, xquad: 572a18a4af94a219006aa7e3}
+  - {id: european-union-law-1, type: lookup, language: tr, xquad: 57265e455951b619008f70bd}
+  - {id: european-union-law-2, type: lookup, language: tr, xquad: 5726a299dd62a815002e8ba2}
+  - {id: french-and-indian-war-1, type: lookup, language: tr, xquad: 5733fb7bd058e614000b66ff}
+  - {id: fresno-california-1, type: lookup, language: tr, xquad: 5725fe63ec44d21400f3d7dd}
+  - {id: fresno-california-2, type: lookup, language: tr, xquad: 5725f00938643c19005aced9}
+  - {id: fresno-california-3, type: lookup, language: tr, xquad: 5725f00938643c19005aced7}
+  - {id: fresno-california-4, type: lookup, language: tr, xquad: 5725fcbe271a42140099d3ae}
+  - {id: geology-1, type: lookup, language: tr, xquad: 57268066708984140094c822}
+  - {id: harvard-university-1, type: lookup, language: tr, xquad: 5727d0f73acd2414000ded14}
+  - {id: huguenot-1, type: lookup, language: tr, xquad: 57111380a58dae1900cd6bd6}
+  - {id: huguenot-2, type: lookup, language: tr, xquad: 57111713a58dae1900cd6c04}
+  - {id: huguenot-3, type: lookup, language: tr, xquad: 57111713a58dae1900cd6c03}
+  - {id: immune-system-1, type: lookup, language: tr, xquad: 572a04d51d046914007796ce}
+  - {id: immune-system-2, type: lookup, language: tr, xquad: 572a0e4b6aef051400155215}
+  - {id: immune-system-3, type: lookup, language: tr, xquad: 572a03086aef0514001551a3}
+  - {id: imperialism-1, type: lookup, language: tr, xquad: 57309ef18ab72b1400f9c600}
+  - {id: imperialism-2, type: lookup, language: tr, xquad: 57309ef18ab72b1400f9c601}
+  - {id: imperialism-3, type: lookup, language: tr, xquad: 57309ef18ab72b1400f9c603}
+  - {id: intergovernmental-panel-on-climate-change-1, type: lookup, language: tr, xquad: 57293bc91d0469140077919b}
+  - {id: islamism-1, type: lookup, language: tr, xquad: 57302700a23a5019007fce8d}
+  - {id: islamism-2, type: lookup, language: tr, xquad: 572ffe6fb2c2fd14005686f1}
+  - {id: islamism-3, type: lookup, language: tr, xquad: 572ffee1947a6a140053cf16}
+  - {id: jacksonville-florida-1, type: lookup, language: tr, xquad: 572824f13acd2414000df593}
+  - {id: jacksonville-florida-2, type: lookup, language: tr, xquad: 57281ab63acd2414000df496}
+  - {id: jacksonville-florida-3, type: lookup, language: tr, xquad: 572824f13acd2414000df58f}
+  - {id: normans-1, type: lookup, language: tr, xquad: 56de10b44396321400ee2594}
+  - {id: normans-2, type: lookup, language: tr, xquad: 56de0f6a4396321400ee257f}
+  - {id: oxygen-1, type: lookup, language: tr, xquad: 571cb27fdd7acb1400e4c135}
+  - {id: oxygen-2, type: lookup, language: tr, xquad: 571c9348dd7acb1400e4c116}
+  - {id: oxygen-3, type: lookup, language: tr, xquad: 571c9348dd7acb1400e4c114}
+  - {id: oxygen-4, type: lookup, language: tr, xquad: 571c9348dd7acb1400e4c118}
+  - {id: packet-switching-1, type: lookup, language: tr, xquad: 57263c78ec44d21400f3dc7b}
+  - {id: pharmacy-1, type: lookup, language: tr, xquad: 5726ddf6f1498d1400e8ee08}
+  - {id: pharmacy-2, type: lookup, language: tr, xquad: 5726f48df1498d1400e8f0dd}
+  - {id: pharmacy-3, type: lookup, language: tr, xquad: 5726f48df1498d1400e8f0dc}
+  - {id: pharmacy-4, type: lookup, language: tr, xquad: 5726ddf6f1498d1400e8ee07}
+  - {id: prime-number-1, type: lookup, language: tr, xquad: 5729a26d6aef05140015505d}
+  - {id: prime-number-2, type: lookup, language: tr, xquad: 57296f293f37b319004783a6}
+  - {id: prime-number-3, type: lookup, language: tr, xquad: 57296f293f37b319004783a4}
+  - {id: private-school-1, type: lookup, language: tr, xquad: 57275409708984140094dc37}
+  - {id: private-school-2, type: lookup, language: tr, xquad: 57275409708984140094dc36}
+  - {id: private-school-3, type: lookup, language: tr, xquad: 57274b35f1498d1400e8f5d4}
+  - {id: rhine-1, type: lookup, language: tr, xquad: 572ffd75b2c2fd14005686e5}
+  - {id: rhine-2, type: lookup, language: tr, xquad: 57300a9a04bcaa1900d77066}
+  - {id: rhine-3, type: lookup, language: tr, xquad: 572fffb404bcaa1900d76fef}
+  - {id: rhine-4, type: lookup, language: tr, xquad: 572fffb404bcaa1900d76ff3}
+  - {id: scottish-parliament-1, type: lookup, language: tr, xquad: 572fdb17b2c2fd1400568521}
+  - {id: scottish-parliament-2, type: lookup, language: tr, xquad: 572fadcbb2c2fd140056832d}
+  - {id: scottish-parliament-3, type: lookup, language: tr, xquad: 572fc8a904bcaa1900d76d22}
+  - {id: scottish-parliament-4, type: lookup, language: tr, xquad: 572fcc43b2c2fd140056847f}
+  - {id: sky-united-kingdom-1, type: lookup, language: tr, xquad: 57096b66200fba1400367fa8}
+  - {id: sky-united-kingdom-2, type: lookup, language: tr, xquad: 57097c8fed30961900e841f4}
+  - {id: sky-united-kingdom-3, type: lookup, language: tr, xquad: 570966e0200fba1400367f51}
+  - {id: sky-united-kingdom-4, type: lookup, language: tr, xquad: 57096b66200fba1400367fa7}
+  - {id: sky-united-kingdom-5, type: lookup, language: tr, xquad: 57097d63ed30961900e841fe}
+  - {id: southern-california-1, type: lookup, language: tr, xquad: 5706149552bb891400689880}
+  - {id: southern-california-2, type: lookup, language: tr, xquad: 5706074552bb8914006897d7}
+  - {id: steam-engine-1, type: lookup, language: tr, xquad: 57115ff82419e314009555c5}
+  - {id: steam-engine-2, type: lookup, language: tr, xquad: 57115ff82419e314009555c6}
+  - {id: steam-engine-3, type: lookup, language: tr, xquad: 57114e8d50c2381900b54a5c}
+  - {id: steam-engine-4, type: lookup, language: tr, xquad: 57115bf350c2381900b54a93}
+  - {id: steam-engine-5, type: lookup, language: tr, xquad: 57115bf350c2381900b54a94}
+  - {id: university-of-chicago-1, type: lookup, language: tr, xquad: 572855973acd2414000df929}
+  - {id: university-of-chicago-2, type: lookup, language: tr, xquad: 57284d484b864d1900164904}
+  - {id: university-of-chicago-3, type: lookup, language: tr, xquad: 57286951ff5b5019007da211}
+  - {id: university-of-chicago-4, type: lookup, language: tr, xquad: 572855973acd2414000df928}
+  - {id: university-of-chicago-5, type: lookup, language: tr, xquad: 57284d484b864d1900164902}
+  - {id: victoria-australia-1, type: lookup, language: tr, xquad: 570d28bdb3d812140066d4a7}
+  - {id: victoria-australia-2, type: lookup, language: tr, xquad: 570d2f5bfed7b91900d45ccf}
+  - {id: victoria-australia-3, type: lookup, language: tr, xquad: 570d3468b3d812140066d545}
+  - {id: warsaw-1, type: lookup, language: tr, xquad: 57338007d058e614000b5bdd}
+  - {id: warsaw-2, type: lookup, language: tr, xquad: 57339c16d058e614000b5ec9}
+  - {id: warsaw-3, type: lookup, language: tr, xquad: 5733834ed058e614000b5c29}
+  - {id: yuan-dynasty-1, type: lookup, language: tr, xquad: 57287d4a2ca10214002da3e8}
+  - {id: yuan-dynasty-2, type: lookup, language: tr, xquad: 572881d34b864d1900164a5a}
+  - {id: yuan-dynasty-3, type: lookup, language: tr, xquad: 57286fa83acd2414000df9e8}
+  - {id: yuan-dynasty-4, type: lookup, language: tr, xquad: 572881d34b864d1900164a5b}
+
+  # our own; positions, not quotes, because the text may not be committed in every language
+  - id: amazon-droughts
+    type: comparison
+    language: tr
+    question: "Amazon'daki 2005 ve 2010 kuraklıkları, etkilenen alan ve salınan karbondioksit bakımından nasıl farklıydı?"
+    answer: "2010 daha büyüktü: 2005'teki 734.000 mil kareye karşı yaklaşık 1.160.000 mil kare ve 5 gigatona karşı 8 gigaton salım."
+    expected:
+      - {file: amazon-rainforest.md, at: "43:25-35"}
+      - {file: amazon-rainforest.md, at: "43:68-74"}
+  - id: dora-fay
+    type: comparison
+    language: tr
+    question: "Dora Kasırgası ile Tropikal Fırtına Fay'in Jacksonville üzerindeki etkilerini karşılaştırın."
+    answer: "En güçlü etkiyi, sürekli kasırga kuvvetinde rüzgarlarla Dora (1964) yaptı; Fay (2008) ise şehrin bazı kısımlarını dört gün karanlıkta bıraktı."
+    expected:
+      - {file: jacksonville-florida.md, at: "39:67-71"}
+      - {file: jacksonville-florida.md, at: "39:108-115"}
+  - id: car-plants
+    type: comparison
+    language: tr
+    question: "Victoria'daki fabrikalarını hangisi daha önce kapatacaktı, Ford mu Toyota mı?"
+    answer: "Ford, Ekim 2016'da; Toyota ise 2017'de kapatmayı planlıyordu."
+    expected:
+      - {file: victoria-australia.md, at: "25:19-24"}
+      - {file: victoria-australia.md, at: "25:70-72"}
+  - id: warsaw-protestants
+    type: comparison
+    language: tr
+    question: "Varşova nüfusundaki Protestan oranı 1901 ile 1909 arasında arttı mı, azaldı mı?"
+    answer: "Azaldı: %2,8'den %2,4'e."
+    expected:
+      - {file: warsaw.md, at: "57:28-29"}
+      - {file: warsaw.md, at: "57:39-42"}
+  - id: plague-norway-venice
+    type: comparison
+    language: tr
+    question: "Vebada nüfusunun daha büyük bölümünü hangisi kaybetti: 1348-50'de Norveç mi, 1576-77'de Venedik mi?"
+    answer: "Norveç: %60'tan fazlası; Venedik'te ise neredeyse üçte biri."
+    expected:
+      - {file: black-death.md, at: "43:124-127"}
+      - {file: black-death.md, at: "43:90-96"}
+  - id: sky-orbits
+    type: comparison
+    language: tr
+    question: "Sky'ın analog ve dijital hizmetleri hangi yörünge konumlarından yayınlandı?"
+    answer: "Analog 19.2°E, dijital 28.5°E konumundan."
+    expected:
+      - {file: sky-united-kingdom.md, at: "25:15-20"}
+      - {file: sky-united-kingdom.md, at: "25:8-12"}
+  - id: victoria-gauges
+    type: comparison
+    language: tr
+    question: "Victoria'daki demir yolu hatlarının çoğunun ray açıklığı ile dar hatlı iki turistik demir yolununki kaçar milimetredir?"
+    answer: "Hatların çoğunda 1.600 mm, iki turistik demir yolunda 760 mm."
+    expected:
+      - {file: victoria-australia.md, at: "41:29-31"}
+      - {file: victoria-australia.md, at: "41:83-91"}
+  - id: jacksonville-white-share
+    type: comparison
+    language: tr
+    question: "Jacksonville nüfusunda İspanyol olmayan beyazların oranı 1970'te kaçtı ve sonra kaça düştü?"
+    answer: "1970'te %75,8'di; %55,1'e düştü."
+    expected:
+      - {file: jacksonville-florida.md, at: "23:104-106"}
+  - id: constantinople-epidemics
+    type: comparison
+    language: tr
+    question: "Konstantinopolis'te 18. yüzyılın ilk yarısında mı, ikinci yarısında mı daha çok veba salgını kaydedildi?"
+    answer: "İlk yarısında: 1751-1800 arasındaki 31 salgına karşı 1701-1750 arasında 37 salgın."
+    expected:
+      - {file: black-death.md, at: "47:59-65"}
+      - {file: black-death.md, at: "47:73-77"}
+  - id: san-mateo-founder
+    type: multi-step
+    language: tr
+    question: "İspanyolların San Mateo adını verdiği kaleyi kim kurmuştu?"
+    answer: "1564'te Fort Caroline olarak René Goulaine de Laudonnière."
+    expected:
+      - {file: jacksonville-florida.md, at: "11:37-45"}
+      - {file: jacksonville-florida.md, at: "11:93-96"}
+  - id: jacksonville-pier
+    type: multi-step
+    language: tr
+    question: "Jacksonville Plajı iskelesine yeniden inşa edildikten sonra zarar veren fırtına hangi yılda oldu?"
+    answer: "2008'de, Tropikal Fırtına Fay."
+    expected:
+      - {file: jacksonville-florida.md, at: "39:171-179"}
+      - {file: jacksonville-florida.md, at: "39:112-115"}
+  - id: chicago-second-plan
+    type: multi-step
+    language: tr
+    question: "Chicago Üniversitesi'nin ikinci ana planını hazırlayan mimar hangi hukuk kompleksini tasarladı?"
+    answer: "Eero Saarinen, Laird Bell Law Avlusu'nu."
+    expected:
+      - {file: university-of-chicago.md, at: "23:11-17"}
+      - {file: university-of-chicago.md, at: "23:24-32"}
+  - id: harvard-bridge
+    type: multi-step
+    language: tr
+    question: "Harvard'ın Cambridge kampüsünden Harvard Stadyumu'na yürümek için hangi köprüden geçersiniz?"
+    answer: "Charles Nehri üzerindeki John W. Weeks Köprüsü'nden."
+    expected:
+      - {file: harvard-university.md, at: "25:15-20"}
+      - {file: harvard-university.md, at: "25:26-34"}
+  - id: fresno-interstate-9
+    type: multi-step
+    language: tr
+    question: "Muhtemelen Eyaletlerarası 9 olacak yol, hangi bölgenin nüfus merkezlerini birleştiriyor?"
+    answer: "Kaliforniya Orta Vadisi'nin; bu yol Devlet Karayolu 99'dur."
+    expected:
+      - {file: fresno-california.md, at: "55:67-70"}
+      - {file: fresno-california.md, at: "53:2-8"}
+  - id: konwiktorska-club
+    type: multi-step
+    language: tr
+    question: "Sahası Konwiktorska Caddesi'nde olan futbol kulübü 2013'te neden küme düştü?"
+    answer: "Polonia Warsaw (Polonya Varşova), feci mali durumu yüzünden küme düştü."
+    expected:
+      - {file: warsaw.md, at: "91:28-30"}
+      - {file: warsaw.md, at: "91:40-43"}
+  - id: merit-triad
+    type: multi-step
+    language: tr
+    question: "Merit'in ilk ağına üç üniversiteden en son hangisi, diğer ikisi bağlandıktan ne kadar sonra katıldı?"
+    answer: "Michigan Eyalet Üniversitesi, Ekim 1972'de; Aralık 1971'deki ilk bağlantıdan on ay sonra."
+    expected:
+      - {file: packet-switching.md, at: "29:57-61"}
+      - {file: packet-switching.md, at: "29:82-90"}
+  - id: retired-network
+    type: multi-step
+    language: tr
+    question: "Internet2'nin 2007'de emekliye ayırdığı ağın kurulmasında hangi şirket ortaktı?"
+    answer: "Qwest; ağın adı Abilene idi."
+    expected:
+      - {file: packet-switching.md, at: "43:24-30"}
+      - {file: packet-switching.md, at: "43:74-77"}
+  - id: rhineland-gap
+    type: multi-step
+    language: tr
+    question: "Alman ordusu, müttefikler Renanya'dan ayrıldıktan kaç yıl sonra bölgeye yeniden girdi?"
+    answer: "Altı yıl sonra: müttefikler 1930'da ayrıldı, ordu 1936'da yeniden girdi."
+    expected:
+      - {file: rhine.md, at: "85:59-68"}
+  - id: clerkenwell-bodies
+    type: multi-step
+    language: tr
+    question: "Clerkenwell'den çıkarılan cesetlerin işaret ettiği veba türü nasıl yayılır?"
+    answer: "Hava yoluyla: önce akciğerlere saldıran pnömonik vebayı desteklediler."
+    expected:
+      - {file: black-death.md, at: "35:143-150"}
+      - {file: black-death.md, at: "35:186-189"}
+
+  # not in the articles, though the articles are about the subject
+  - {id: weeks-bridge-length, type: unanswerable, language: tr, question: "John W. Weeks Köprüsü'nün uzunluğu ne kadardır?"}
+  - {id: regenstein-height, type: unanswerable, language: tr, question: "Regenstein Kütüphanesi'nin yüksekliği ne kadardır?"}
+  - {id: warsaw-metro-ticket, type: unanswerable, language: tr, question: "Varşova'da bir metro bileti ne kadardır?"}
+  - {id: msp-salary, type: unanswerable, language: tr, question: "İskoç Parlamentosu üyesi yılda ne kadar maaş alır?"}
+  - {id: setanta-subscribers, type: unanswerable, language: tr, question: "Setanta Sports'un 2007'de kaç abonesi vardı?"}
+  - {id: route-99-speed-limit, type: unanswerable, language: tr, question: "Fresno'da Devlet Karayolu 99'da hız sınırı nedir?"}
+  - {id: toyota-victoria-jobs, type: unanswerable, language: tr, question: "Toyota'nın Victoria'daki fabrikasında kaç kişi çalışıyordu?"}
+  - {id: rhine-gorge-visitors, type: unanswerable, language: tr, question: "Ren Vadisi'ni her yıl kaç turist ziyaret ediyor?"}
+  - {id: arpanet-cost, type: unanswerable, language: tr, question: "ARPANET'in kurulması kaça mal oldu?"}
+  - {id: technician-pay, type: unanswerable, language: tr, question: "Bir eczane teknisyeni ortalama ne kadar kazanır?"}
+  - {id: jacksonville-passengers, type: unanswerable, language: tr, question: "Jacksonville havalimanı yılda kaç yolcuya hizmet veriyor?"}
+  - {id: harvard-mba-fees, type: unanswerable, language: tr, question: "Harvard Business School'da MBA programının yıllık ücreti ne kadardır?"}

@@ -27,17 +27,22 @@ public record EvalSet(String tenant, String profile, String corpus, Thresholds t
     }
 
     // A case is written out (question, answer, expected) or refers to a dataset question whose text is filled in
-    // at load time (ragturk), so the dataset's text is never committed. An unanswerable case has neither an answer
-    // nor expected passages.
+    // at load time, so the dataset's text is never committed: ragturk by file and number, xquad by question id, which
+    // is the same in every language. An unanswerable case has neither an answer nor expected passages.
     public record Case(String id, Type type, String language, String question, String answer,
-                       List<Passage> expected, DatasetRef ragturk) {
+                       List<Passage> expected, DatasetRef ragturk, String xquad) {
+
+        public Case(String id, Type type, String language, String question, String answer,
+                    List<Passage> expected, DatasetRef ragturk) {
+            this(id, type, language, question, answer, expected, ragturk, null);
+        }
 
         public boolean answerable() {
             return type != Type.UNANSWERABLE;
         }
 
         Case resolved(String question, String answer, List<Passage> expected) {
-            return new Case(id, type, language, question, answer, expected, ragturk);
+            return new Case(id, type, language, question, answer, expected, ragturk, xquad);
         }
     }
 

@@ -5,14 +5,15 @@
 #   scripts/eval-experiment.sh perplexity/pplx-embed-v1-0.6b 1024 400 50     # model, dimensions, chunk size, overlap
 #   ANSWERS=1 scripts/eval-experiment.sh baai/bge-m3 1024 200 25             # the answer evaluation too (about $0.25)
 #   RERANKER=none EVALS=eval/demo-ragturk-wiki.yaml ANSWERS=1 REPEATS=3 scripts/eval-experiment.sh ...   # answers without it
-# Results: target/eval-experiments/<model>-<size>-<overlap>/. The reranker's effect on retrieval needs no run of its
+#   LABEL=bench EVALS="$(echo eval/parallel/*.yaml)" scripts/eval-experiment.sh ...   # the two-language benchmark sets
+# Results: target/eval-experiments/[<LABEL>-]<model>-<size>-<overlap>/. The reranker's effect on retrieval needs no run of its
 # own: the fused table is without it, the reranked one with it. SOURCES (default 12) is how many reranked chunks are scored, so small
 # chunks can be compared at the same number of tokens and not only at the same number of chunks.
 # The relevance gate is off: its limits belong to one model and chunk size, and are measured again for a chosen one.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 if [ "$#" -ne 4 ]; then
-  sed -n '2,13p' "$0" >&2
+  sed -n '2,14p' "$0" >&2
   exit 2
 fi
 model=$1 dimensions=$2 size=$3 overlap=$4
@@ -20,6 +21,9 @@ root=$(pwd -W 2>/dev/null || pwd)     # Git Bash: a path Java understands
 name="$(basename "$model")-$size-$overlap"
 if [ "${RERANKER:-}" = none ]; then
   name="$name-no-reranker"
+fi
+if [ -n "${LABEL:-}" ]; then
+  name="$LABEL-$name"     # another set of questions must not overwrite the first one's results
 fi
 out="target/eval-experiments/$name"
 copy="target/eval-experiments/src"
