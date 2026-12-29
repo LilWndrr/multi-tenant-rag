@@ -554,3 +554,6 @@ Noted while checking: the text came out of the PDF as one section, since a PDF h
 - **The limit is over all runs,** from the cost of every call in `model_calls`, written to `results/spending.csv`. For the pilot it matched OpenRouter's own count to the cent.
 - **`rag.models.chat-fallbacks`** is new (true by default, so chat is unchanged): the benchmark turns it off to have one provider's times.
 - **Billed cost can't be compared between runs,** see the design's log. One provider bills one model at several prices.
+- **Result** (`benchmark/RESULTS.md`): the whole pipeline shows no gap in correct answers (95.9% English, 94.5% Turkish). H3, H5 and H6 are confirmed, H4 is refuted, H2 is undecided. It cost $2.45, pilot included.
+- **We keep the settings as they are.** The reranker and both searches are what keeps Turkish level with English, so none of them should be dropped to save money. Chunks of 900 tokens for Turkish made its search better, its answers no better, and each right answer 2.2 times as expensive.
+- **The next thing to improve in Turkish is refusals, not search:** 50 of 56 wrong ones had every expected passage in the prompt. Not started; it would need its own test, not this benchmark's questions, or we would tune on the test.

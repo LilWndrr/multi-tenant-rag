@@ -227,6 +227,23 @@ def expectations(answers, search):
     print(f"- H6 {verdict(h6, 1.5)}: dollars per right answer, Turkish at 900 over English at 400 {show(h6, points=False)}")
 
 
+def same_questions(rows):
+    """variant 1 on the questions of variant 7, which only got a sample"""
+    if "7" in rows and "1" in rows:
+        en, tr = ({i: v for i, v in per_question(rows["1"][lang], correct).items() if i in rows["7"][lang]} for lang in LANGUAGES)
+        print(f"- variant 1 on the questions of variant 7: correct {mean(en, en) * 100:.1f} / {mean(tr, tr) * 100:.1f}, gap {show(difference(en, tr))}")
+
+
+def refusals(rows):
+    """wrong refusals, and how many of them had every expected passage among the sources"""
+    for variant in sorted(set(rows) - {"7"}):
+        cells = []
+        for lang in LANGUAGES:
+            refused = [r for runs in rows[variant][lang].values() for r in runs if wrongly_refused(r)]
+            cells.append(f"{sum(None not in r['rerankedAt'] for r in refused)} of {len(refused)}")
+        print(f"- wrong refusals with every expected passage in the prompt, variant {variant}: {' / '.join(cells)}")
+
+
 def noise(rows):
     """how often a verdict changes by itself: variant 1's three runs"""
     for lang in LANGUAGES:
@@ -245,3 +262,5 @@ if __name__ == "__main__":
     if mode == "full":
         expectations(loaded, load("search"))
         noise(loaded)
+        same_questions(loaded)
+        refusals(loaded)
