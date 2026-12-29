@@ -389,6 +389,7 @@ Noted while checking: the text came out of the PDF as one section, since a PDF h
   | Mistral Large 4 | 31 / 32 | 32 / 32 | $0.0038, 14 s |
 
   The verdicts are one person's. A change to the judge's prompt or model needs this check again.
+- **Judge since 2026-12-29: `moonshotai/kimi-k3.2-flash`,** for its price. On 22 new answers with known verdicts (11 per language, each graded twice, same prompt, schema and low effort) both judges got 44 / 44 for correctness and for unsupported claims: Kimi at $0.0002 per grade and 1.3 s, Gemini 3.8 Flash at $0.0008 and 2.6 s. These answers were clear-cut and had one source each, so the hand check of real verdicts (Task 39) still matters. Every score up to Task 34 was graded by Gemini: don't compare new answer scores with those as if only the system had changed.
 - **Temperature 0 for production answers too** (`rag.models.chat-temperature`), so the evaluation scores what users get. It is part of the answer cache's key. The live tests, injections included, pass with it.
 - **Provider order and reasoning off apply only to the answer model** (`OpenRouterChatSettings`): they were measured for DeepSeek. Other models get only what their call asks for (`ModelCall.Options`).
 - **First results** (2026-12-07, each question once):
