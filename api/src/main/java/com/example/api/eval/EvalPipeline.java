@@ -1,5 +1,6 @@
 package com.example.api.eval;
 
+import com.example.api.retrieve.FullTextRetriever;
 import com.example.api.retrieve.HybridRetriever;
 import com.example.api.retrieve.Reranker;
 import com.example.api.retrieve.RetrievedChunk;
@@ -22,8 +23,12 @@ public class EvalPipeline {
     static final int CANDIDATES = 20;
     static final int ATTEMPTS = 3;
 
+    // which search finds the reranker's candidates; chat uses HYBRID, the others are for the benchmark (Task 38)
+    public enum Search { HYBRID, VECTOR, TEXT }
+
     private final HybridRetriever retriever;
     private final VectorRetriever vectorRetriever;
+    private final FullTextRetriever fullTextRetriever;
     private final Reranker reranker;
     private final LanguageProfiles profiles;
     private final JdbcClient jdbc;
@@ -33,10 +38,12 @@ public class EvalPipeline {
 
     // pauseMs: time between questions, for a model with a per-minute limit (the free Nemotron allowed about 20, so
     // 3200 suited it); none by default, since the paid embedding model has no such limit
-    public EvalPipeline(HybridRetriever retriever, VectorRetriever vectorRetriever, Reranker reranker, LanguageProfiles profiles, JdbcClient jdbc,
+    public EvalPipeline(HybridRetriever retriever, VectorRetriever vectorRetriever, FullTextRetriever fullTextRetriever,
+                        Reranker reranker, LanguageProfiles profiles, JdbcClient jdbc,
                         @Value("${rag.chat.sources:6}") int sources, @Value("${rag.eval.pause-ms:0}") long pauseMs) {
         this.retriever = retriever;
         this.vectorRetriever = vectorRetriever;
+        this.fullTextRetriever = fullTextRetriever;
         this.reranker = reranker;
         this.profiles = profiles;
         this.jdbc = jdbc;
@@ -84,14 +91,19 @@ public class EvalPipeline {
     // withVector: also vector search alone, an extra embedding call that /v1/chat doesn't make; the answer evaluation,
     // which counts the cost of an answer, leaves it out (the list is empty then)
     public Retrieved retrieve(EvalTenant tenant, String question, boolean withVector) {
+        return retrieve(tenant, question, withVector, Search.HYBRID);
+    }
+
+    public Retrieved retrieve(EvalTenant tenant, String question, boolean withVector, Search search) {
         for (int attempt = 1; ; attempt++) {
             long before = jdbc.sql("select coalesce(max(id), 0) from model_calls").query(Long.class).single();
-            Retrieved retrieved = retrieveOnce(tenant, question, withVector);
+            Retrieved retrieved = retrieveOnce(tenant, question, withVector, search);
             List<String> succeeded = jdbc.sql("select distinct purpose from model_calls "
                             + "where id > :before and tenant_id = :tenant and status = 'ok'")
                     .param("before", before).param("tenant", tenant.id()).query(String.class).list();
             boolean reranks = tenant.profile().reranker() != null && !retrieved.fused().isEmpty();
-            String skipped = !succeeded.contains("query-embedding") ? "query embedding"
+            boolean embeds = search != Search.TEXT || withVector;
+            String skipped = embeds && !succeeded.contains("query-embedding") ? "query embedding"
                     : reranks && !succeeded.contains("rerank") ? "reranking" : null;
             if (skipped == null) {
                 return retrieved;
@@ -103,8 +115,12 @@ public class EvalPipeline {
         }
     }
 
-    private Retrieved retrieveOnce(EvalTenant tenant, String question, boolean withVector) {
-        List<RetrievedChunk> fused = retriever.retrieve(tenant.id(), tenant.profile(), question, CANDIDATES);
+    private Retrieved retrieveOnce(EvalTenant tenant, String question, boolean withVector, Search search) {
+        List<RetrievedChunk> fused = switch (search) {
+            case HYBRID -> retriever.retrieve(tenant.id(), tenant.profile(), question, CANDIDATES);
+            case VECTOR -> vectorRetriever.retrieve(tenant.id(), tenant.profile(), question, CANDIDATES);
+            case TEXT -> fullTextRetriever.retrieve(tenant.id(), tenant.profile(), question, CANDIDATES);
+        };
         return new Retrieved(fused, reranker.rerank(tenant.id(), tenant.profile(), question, fused, sources),
                 withVector ? vectorRetriever.retrieve(tenant.id(), tenant.profile(), question, CANDIDATES) : List.of());
     }

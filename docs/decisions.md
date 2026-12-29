@@ -546,3 +546,14 @@ Noted while checking: the text came out of the PDF as one section, since a PDF h
 - **How it is counted:** from each model's usage response, one article at a time, less what the request adds around the text (4 tokens for the chat model, 2 per input for BGE-M3, none for Perplexity). The embedding models get one paragraph per input, since BGE-M3 takes about 8,000 tokens at once and some articles are longer. BGE-M3's count was the same at both providers that served it.
 - **BGE-M3 is not a reason to switch back.** Embedding the whole corpus costs a fraction of a cent with either model, and the two scored about the same in Task 34. The tokens that cost money are the answer model's.
 - **The listed price is not the price we pay.** OpenRouter lists the cheapest provider ($0.05 per million for DeepSeek V4.1 Flash); our pinned DeepInfra charged about $0.15. This run cost $0.09 instead of the $0.05 estimated. Estimate from `model_calls` or from the pinned provider's price.
+
+## Task 38: running the benchmark (2026-12-29)
+
+- **`scripts/benchmark.sh`** runs a variant in a throwaway Postgres, both languages question by question; `Benchmark` and `BenchmarkRunner` (api, `eval` package) ask the questions, `benchmark/report.py` computes the scores. Every answer is written at once, so an interrupted run continues instead of paying twice.
+- **Numbers and texts are kept apart:** `benchmark/results/` is in git and has no text; questions, answers and sources go to `benchmark/private/`, which is not.
+- **The limit is over all runs,** from the cost of every call in `model_calls`, written to `results/spending.csv`. For the pilot it matched OpenRouter's own count to the cent.
+- **`rag.models.chat-fallbacks`** is new (true by default, so chat is unchanged): the benchmark turns it off to have one provider's times.
+- **Billed cost can't be compared between runs,** see the design's log. One provider bills one model at several prices.
+- **Result** (`benchmark/RESULTS.md`): the whole pipeline shows no gap in correct answers (95.9% English, 94.5% Turkish). H3, H5 and H6 are confirmed, H4 is refuted, H2 is undecided. It cost $2.45, pilot included.
+- **We keep the settings as they are.** The reranker and both searches are what keeps Turkish level with English, so none of them should be dropped to save money. Chunks of 900 tokens for Turkish made its search better, its answers no better, and each right answer 2.2 times as expensive.
+- **The next thing to improve in Turkish is refusals, not search:** 50 of 56 wrong ones had every expected passage in the prompt. Not started; it would need its own test, not this benchmark's questions, or we would tune on the test.

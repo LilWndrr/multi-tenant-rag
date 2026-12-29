@@ -7,7 +7,7 @@ Written on 2026-12-29, before any full run (Task 36). Changes after the first fu
 ## What is fixed
 
 - **Data:** `eval/parallel/bench-en.yaml` and `bench-tr.yaml`: 127 questions, the same in both languages, about the same 35 articles (96 lookups, 9 comparisons, 10 multi-step, 12 unanswerable). How they were chosen, and their limits: `docs/decisions.md`, Task 35.
-- **Models:** embeddings `perplexity/pplx-embed-v1-0.6b` (1024 dimensions), reranker `cohere/rerank-5-fast`, answers `deepseek/deepseek-v4.1-flash` (temperature 0, reasoning off, providers DeepInfra then Fireworks). The provider that actually answered is recorded.
+- **Models:** embeddings `perplexity/pplx-embed-v1-0.6b` (1024 dimensions), reranker `cohere/rerank-5-fast`, answers `deepseek/deepseek-v4.1-flash` (temperature 0, reasoning off), answered by the provider DeepInfra only, so prices and times are not a mix of providers.
 - **Search:** 20 candidates, 6 sources in the prompt. Each language uses its own profile: prompt, stemming, locale.
 - **The relevance gate is off in every variant.** Its limits were measured for one model and chunk size, and would favour the baseline. Unanswerable questions are therefore left to the answer model.
 
@@ -22,20 +22,20 @@ One thing changes at a time, compared with variant 1.
 | 3 | Full-text search only | 1 without vector search | all, 1 run |
 | 4 | No reranker | 1 with the merged order as it is | all, 1 run |
 | 5 | No stemming | 1 with Postgres's `simple` configuration in both languages | none, search scores only |
-| 6 | Equal words per chunk | Turkish at about 940 tokens, English at about 170 | all, 1 run |
+| 6 | Equal words per chunk | Turkish at 900 tokens, English at 180 | all, 1 run |
 | 7 | Whole corpus | all 35 articles in the prompt, no search | 30 questions, 1 run |
 
 - **Search is scored for variants 1 to 6 on every question.** It costs cents and has no randomness worth repeating.
 - **2 and 3 keep the reranker,** so what changes is only where its candidates come from. Their order before the reranker is scored too.
 - **5 has no answers** because it changes only one of the two searches, and answers cost money. `simple` also keeps the stop words, so it removes stemming and stop words together.
-- **6 exists because 400 tokens are not the same amount of text:** 284 words on average in English, 121 in Turkish. Two pairs hold equal words: English 400 with Turkish 940, and English 170 with Turkish 400. The overlap is an eighth of the size, as in the baseline. Before any answer is paid for, the sizes are adjusted until the average words per chunk of a pair are within 5% of each other.
+- **6 exists because 400 tokens are not the same amount of text:** 284 words on average in English, 121 in Turkish. Two pairs hold equal words: English 400 with Turkish 900 (284 and 283 words), and English 180 with Turkish 400 (122 and 121 words). The overlap is an eighth of the size, as in the baseline. The sizes were measured with the real chunker (`benchmark/ChunkWords.java`).
 - **7 is a reference, not a competitor.** It has no search, so what is left of the gap belongs to the answer model. It is compared with variant 1 on the same 30 questions. The articles come first, in the same order in both languages, and the question last.
 
 ## What is measured
 
 - **Search:** Recall@1 and MRR. Recall@6 is reported, but it was already 1.00 in both languages after the reranker, so it can't show a gap there.
 - **Answers:** the share judged correct (main score); partly correct; wrongly refused; answers with a claim no source supports; unanswerable questions rightly refused.
-- **Cost:** dollars per right answer, from the provider's usage, without the judge. Indexing cost separately.
+- **Cost:** dollars per right answer, without the judge. The answer model's tokens are counted at one fixed price ($0.14 per million in, $0.42 out, nothing off for cached text); what was billed is reported next to it. Indexing cost separately.
 - **Speed:** time to the first token and to the whole answer, median and 95th percentile. English and Turkish questions alternate, so a slow hour hits both (except in variant 7, see Order and money).
 - **Tokens per word** for each model (Task 37).
 
@@ -52,7 +52,7 @@ The gap is English minus Turkish, in points.
 | H3 | The reranker helps Turkish more | the gap in correct answers is larger in variant 4 than in variant 1 |
 | H4 | Part of the gap comes from chunks holding less text | the gap in correct answers is smaller in both equal-word pairs than in variant 1 |
 | H5 | A gap remains without search | in variant 7, fewer correct answers in Turkish |
-| H6 | Turkish costs more for the same text | the cost per right answer of Turkish at 940 is at least 1.5 times that of English at 400 |
+| H6 | Turkish costs more for the same text | the cost per right answer of Turkish at 900 is at least 1.5 times that of English at 400 |
 
 **Already seen, so not blind:** the search scores of variant 1 (Task 35), before and after the reranker. Recall@1 was 0.73 / 0.77 (English / Turkish) for vector search, 0.89 / 0.85 merged and 0.97 / 0.95 reranked. Turkish was ahead in vector search, which is part of why we expect H2. The chunker's token counter (not a model's) already showed the difference in H1. The answer model has also been asked these questions without documents, to remove the ones it knew. No answer of the pipeline has been scored on this data yet.
 
@@ -77,14 +77,14 @@ Hard limit: **$4** of the $7.49 on the account, pilot included. The key gets thi
 
 | Step | Answers | Estimate |
 |---|---|---|
-| Pilot: 20 questions per language on variants 1 and 3, and 3 on variant 7 | 86 | $0.30 |
-| Variants 1 to 4 and 6: answers, search and reranking | 1,778 | $0.35 |
-| Grading them, at up to $0.001 each | about 1,600 | $1.60 |
-| Variant 7 with grading, if the provider's cache works | 60 | $0.40 to $1.40 |
-| Embeddings and search-only runs | | $0.15 |
-| **Total** | | **up to $3.80** |
+| Pilot: 20 questions per language on variants 1 and 3, and 3 on variant 7 | 86 | $0.16 (measured) |
+| Variants 1 to 4 and 6: answers, search and reranking, at up to $0.0005 each | 1,778 | $0.90 |
+| Grading them, at up to $0.0009 each | about 1,500 | $1.35 |
+| Variant 7 with grading | 60 | $0.25 |
+| Embeddings and search-only runs | | $0.20 |
+| **Total** | | **about $2.90** |
 
-The estimates are high on purpose: the judge's price per answer is a guess until the pilot. After the pilot they are replaced by measured prices, and the full runs start only if the total fits.
+The prices are the pilot's, for prompts that are not cached.
 
 **Variant 7 is the uncertain one.** The 35 articles are 196,000 tokens in English and 369,000 in Turkish for the answer model (Task 37). DeepInfra charged us about $0.15 per million, so 30 questions per language cost about $2.50 at full price. Repeated text is far cheaper when it comes from the provider's cache, so variant 7 asks its questions back to back, one language after the other, and does not alternate. The pilot measures how much is really cached; without it, variant 7 gets as many questions as the limit allows, in the order of the list below, the same ones in both languages.
 
@@ -116,10 +116,9 @@ The estimates are high on purpose: the judge's price per answer is a guess until
 - Questions the answer model could answer without documents were removed, so the scores may be lower than on everyday questions.
 - One related paper is still unread (`docs/decisions.md`, Task 35), so we don't claim to be the first.
 
-## To build before the runs (Task 38)
+## How it is run (Task 38)
 
-- `scripts/eval-experiment.sh` can switch the reranker, the chunk size and the model. Missing: vector only, full-text only, `simple`, a chunk size per language, the whole corpus in the prompt, a subset of the questions, alternating languages, and stopping at a spending limit.
-- It deletes its database at the end and keeps only a 10% sample of the answers. It has to export every answer first.
+`scripts/benchmark.sh` runs the variants and `benchmark/report.py` computes every score and verdict from the stored rows. The samples below are in `benchmark/samples/`.
 
 ## The fixed samples
 
@@ -138,6 +137,16 @@ Variant 7 (30; the pilot uses the first of the lookups, comparisons and unanswer
 - comparison: `dora-fay`, `jacksonville-white-share`, `plague-norway-venice`, `sky-orbits`, `victoria-gauges`
 - multi-step: `chicago-second-plan`, `fresno-interstate-9`, `harvard-bridge`, `retired-network`, `san-mateo-founder`
 - unanswerable: `harvard-mba-fees`, `regenstein-height`, `rhine-gorge-visitors`, `route-99-speed-limit`, `setanta-subscribers`, `technician-pay`
+
+## Changes before the first full run
+
+- **2026-12-29, before the pilot:** the sizes of variant 6 are measured instead of guessed (900 and 180, were about 940 and 170). Answers come from one provider without a fallback; the design had DeepInfra, then Fireworks.
+- **2026-12-29, the pilot:** it ran from an uncommitted working tree, unlike what check 3 asks, because its purpose is to find mistakes in that code. The full runs refuse to start that way.
+- **2026-12-29, after the pilot** (86 answers, $0.16, `benchmark/results/pilot/`):
+  - Cost is computed from tokens at a fixed price. DeepInfra billed the same model at three prices, and variant 3's prompts were 55 to 62% cached because variant 1 had just asked the same questions. Billed dollars would have made whatever runs later look cheaper.
+  - For the same reason times are compared between the languages within a variant, not between variants.
+  - Variant 7 is cheap after its first question: over 99% of the prompt came from the cache. All 30 questions fit.
+  - The judge stays Kimi. It would cost about $1.40 for the full runs, so a free judge was allowed to be tried, but its daily limit would spread the grading over two days, and the total fits the limit without it.
 
 ## Changes after the first full run
 

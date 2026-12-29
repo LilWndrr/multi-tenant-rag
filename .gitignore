@@ -37,3 +37,6 @@ build/
 
 ### Demo corpora (downloaded by demo/prepare.py) ###
 demo/data/
+
+### Benchmark: answers and sources repeat texts that may not be shared (benchmark/DESIGN.md) ###
+benchmark/private/
