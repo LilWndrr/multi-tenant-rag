@@ -13,6 +13,7 @@ export interface Texts {
   retry: string;
   unreachable: string;
   refused: string;
+  limited: (seconds: number) => string;
   unfinished: string;
 }
 
@@ -31,6 +32,7 @@ const en: Texts = {
   retry: 'Try again',
   unreachable: "The chat can't be reached right now. Check your connection and try again.",
   refused: "The chat isn't available on this website.",
+  limited: (seconds) => `Too many questions right now. Try again in ${seconds} ${seconds === 1 ? 'second' : 'seconds'}.`,
   unfinished: 'The answer could not be finished.',
 };
 
@@ -49,6 +51,7 @@ const tr: Texts = {
   retry: 'Tekrar dene',
   unreachable: 'Sohbete şu anda ulaşılamıyor. Bağlantınızı kontrol edip tekrar deneyin.',
   refused: 'Sohbet bu web sitesinde kullanılamıyor.',
+  limited: (seconds) => `Şu anda çok fazla soru soruldu. ${seconds} saniye sonra tekrar deneyin.`,
   unfinished: 'Yanıt tamamlanamadı.',
 };
 

@@ -596,3 +596,15 @@ Noted while checking: the text came out of the PDF as one section, since a PDF h
 - **No memory:** each question is answered alone, as the API does, and the conversation is gone when the visitor opens another page.
 - **Checked in a real browser** with real answers in both languages, on plain pages with hostile styles, with inline styles forbidden, at phone size, and from a website the key doesn't allow.
 - **Open:** the reply for a question without an answer says "your documents", which is right for a client but odd for a visitor of their site. It is part of the language profiles, and the evaluation recognises refusals by it.
+
+## Task 45: rate limits (2026-12-31)
+
+- **Three limits, the same for every client** (`rag.limits.*`): 10 questions a minute for one visitor of a public key, 60 for one key, and 600 of a key's other requests (documents, usage), so that uploading many files still works. Above a limit: 429 with `Retry-After`, before anything is searched or a model is called. The widget shows the wait.
+- **Token buckets:** a full bucket allows a burst, then tokens come back evenly (one every 6 seconds at 10 a minute). So the first minute can let through up to twice the number; after that it is the rate.
+- **The visitor's limit is checked first,** so one who is over it doesn't use up the key's share. Secret keys have no visitor limit: their requests come from the client's server.
+- **A Redis script instead of Bucket4j, which the plan named.** Bucket4j's Redis version reads the bucket and writes it back only if nobody changed it meanwhile. In a k6 flood on one key (about 400 questions a second) requests kept losing that race until they timed out, and a failed check lets the request through: 366 questions passed in 10 seconds instead of about 70. The script runs in Redis as one step; the same flood lets 69 through, and so does one of 1,200 a second.
+- **If Redis is down, requests are let through** and a warning is logged, as with the answer cache (Task 27). The spending cap (Task 46) must therefore not depend on Redis.
+- **IP addresses** are only in the Redis key of the visitor's bucket, which expires when the bucket is full again, within a minute. They are never logged, and `compose.yaml` stops Redis from writing to disk; the Redis on AWS needs the same. For IPv6 the /64 network counts as the visitor. People behind one shared address share the limit.
+- **`X-Forwarded-For` is ignored,** since anyone can write it. Behind CloudFront every visitor would look like the same few addresses, so Phase 7 must take the address from a header that only CloudFront can set.
+- **Not limited:** requests refused with 401 or 403, which cost one key lookup, and preflights.
+- **k6** (`load-tests/rate-limit.js`, no working model, so no cost): 20 questions a second for a minute on a secret key: 119 allowed (60 + 1 a second), 978 refused, all with `Retry-After`. The same for 30 seconds from one visitor of a public key: 14 allowed (10 + 1 every 6 seconds), 587 refused.

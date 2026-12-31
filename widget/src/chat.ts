@@ -7,11 +7,16 @@ export interface Citation {
   snippet: string;
 }
 
-// unreachable: no reply the page may read. refused: the key doesn't work here. unfinished: anything after that.
-export type Problem = 'unreachable' | 'refused' | 'unfinished';
+// unreachable: no reply the page may read. refused: the key doesn't work here. limited: too many questions.
+// unfinished: anything after that.
+export type Problem = 'unreachable' | 'refused' | 'limited' | 'unfinished';
 
 export class ChatError extends Error {
-  constructor(readonly problem: Problem) {
+  // waitSeconds: only for limited, when the next question is allowed
+  constructor(
+    readonly problem: Problem,
+    readonly waitSeconds = 0,
+  ) {
     super(problem);
   }
 }
@@ -45,6 +50,7 @@ export async function ask(
     throw new ChatError('unreachable');
   }
   if (response.status === 401 || response.status === 403) throw new ChatError('refused');
+  if (response.status === 429) throw new ChatError('limited', Number(response.headers.get('Retry-After')) || 60);
   if (!response.ok || !response.body) throw new ChatError('unfinished');
 
   try {
