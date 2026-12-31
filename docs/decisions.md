@@ -584,3 +584,15 @@ Noted while checking: the text came out of the PDF as one section, since a PDF h
 - **What this doesn't do:** a program outside a browser can send any `Origin`, so this keeps a key from being used on other websites, not from being abused. Rate limits and quotas (Tasks 45 and 46) must be in before a public key goes on a real website.
 - **A tenant with a public key is public:** visitors can ask about every document it has, and citations show passages. Private documents belong in another tenant.
 - **Fixed on the way:** the header `Authorization: Bearer` with nothing after it gave a 500 instead of a 401.
+
+## Task 44: the chat widget (2026-12-31)
+
+- **One classic script, about 4.5 kB compressed, no libraries.** Vite bundles `widget/src` into `widget.js`; TypeScript, Vite, Vitest and jsdom are only build and test tools. The widget lives in this repo, in its own folder with its own CI job.
+- **Shadow DOM,** so the page's styles and ours don't mix. The styles are a constructed style sheet, which also works on sites whose security policy forbids inline styles. The file is plain ASCII, so a page in an older character set shows the letters correctly.
+- **`fetch` with our own event reader:** the browser's `EventSource` can't send a POST or the key. An answer is complete only when its citations arrive; if the stream ends before that, the text stays and the visitor can try again.
+- **An answer is never treated as HTML.** It comes from a model that read someone's documents. The widget makes only code, bold and citation elements itself and puts everything else in as text; headings and lists stay as the model wrote them.
+- **A citation opens the passage, not the document:** the API gives no link to the original file, and the passage is the first 200 characters of the chunk, so the sentence that was used may be further on.
+- **A refused key looks like a lost connection.** The API's 401 and 403 carry no permission for the page to read them, so the browser hides them. The visitor gets a general message, and the console tells the site's owner what to check. A secret key in the tag is refused by the widget itself, before any request.
+- **No memory:** each question is answered alone, as the API does, and the conversation is gone when the visitor opens another page.
+- **Checked in a real browser** with real answers in both languages, on plain pages with hostile styles, with inline styles forbidden, at phone size, and from a website the key doesn't allow.
+- **Open:** the reply for a question without an answer says "your documents", which is right for a client but odd for a visitor of their site. It is part of the language profiles, and the evaluation recognises refusals by it.

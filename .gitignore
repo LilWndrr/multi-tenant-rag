@@ -41,3 +41,7 @@ demo/data/
 ### Benchmark: answers and sources repeat texts that may not be shared (benchmark/DESIGN.md) ###
 benchmark/private/
 benchmark/reruns/
+
+### Widget ###
+widget/node_modules/
+widget/dist/

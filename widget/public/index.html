@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chat widget test page</title>
+  <style>
+    /* rude on purpose: none of this may reach the chat */
+    body { max-width: 640px; margin: 40px auto; padding: 0 16px; font: 20px/1.6 Georgia, serif; }
+    button { background: crimson; color: yellow; font-size: 28px; text-transform: uppercase; }
+    textarea, section, header, form { border: 6px dashed orange; }
+    rag-chat-widget { position: static; display: inline; font-size: 40px; }
+  </style>
+</head>
+<body>
+  <h1>Chat widget test page</h1>
+  <p>A client's page needs only this line:</p>
+  <pre>&lt;script src="https://.../widget.js" data-key="pk_..."&gt;&lt;/script&gt;</pre>
+  <p>This page asks for the key instead of having it in the file, so no key ends up in git.
+     The key must allow this page's address: <code id="origin"></code></p>
+  <form id="settings">
+    <p><label>Public key <input name="key" required pattern="pk_.*" autocomplete="off"></label></p>
+    <p><label>API address <input name="api" type="url" required value="http://localhost:8080"></label></p>
+    <p><label>Language <select name="lang"><option>en<option>tr</select></label></p>
+    <button>Load chat</button>
+  </form>
+  <script>
+    document.getElementById('origin').textContent = location.origin;
+    const form = document.getElementById('settings');
+    // kept in this browser tab, so a reload doesn't ask again
+    for (const [name, value] of Object.entries(JSON.parse(sessionStorage.getItem('chat') ?? '{}'))) {
+      form.elements[name].value = value;
+    }
+    form.addEventListener('submit', (event) => {
+      event.preventDefault();
+      const settings = Object.fromEntries(new FormData(form));
+      sessionStorage.setItem('chat', JSON.stringify(settings));
+      document.querySelector('rag-chat-widget')?.remove();
+      const script = document.createElement('script');
+      script.src = 'widget.js';
+      Object.assign(script.dataset, settings);
+      document.body.append(script);
+    });
+  </script>
+</body>
+</html>
