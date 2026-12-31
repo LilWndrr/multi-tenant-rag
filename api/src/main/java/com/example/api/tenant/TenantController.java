@@ -1,7 +1,10 @@
 package com.example.api.tenant;
 
+import com.example.api.apiKey.AllowedOrigins;
+import com.example.api.apiKey.AllowedOriginsRequest;
 import com.example.api.apiKey.ApiKey;
 import com.example.api.apiKey.ApiKeyService;
+import com.example.api.apiKey.ApiKeyType;
 import com.example.api.apiKey.CreateApiKeyRequest;
 import com.example.api.apiKey.CreatedApiKey;
 import com.example.common.profile.LanguageProfiles;
@@ -47,12 +50,24 @@ public class TenantController {
     @PostMapping("/{tenantId}/api-keys")
     public ResponseEntity<CreatedApiKey> createApiKey(@PathVariable UUID tenantId,
                                                       @RequestBody CreateApiKeyRequest request) {
-        if (request.name() == null || request.name().isBlank()) {
+        ApiKeyType type = request.type() == null ? ApiKeyType.SECRET : ApiKeyType.of(request.type()).orElse(null);
+        // websites on a secret key would look like a limit that isn't there
+        boolean ignoredOrigins = type == ApiKeyType.SECRET && request.allowedOrigins() != null
+                && !request.allowedOrigins().isEmpty();
+        if (request.name() == null || request.name().isBlank() || type == null || ignoredOrigins) {
             return ResponseEntity.badRequest().build();
         }
         return ResponseEntity.status(HttpStatus.CREATED)
                 .cacheControl(CacheControl.noStore())
-                .body(apiKeyService.create(tenantId, request.name()));
+                .body(type == ApiKeyType.PUBLIC
+                        ? apiKeyService.createPublic(tenantId, request.name(), request.allowedOrigins())
+                        : apiKeyService.create(tenantId, request.name()));
+    }
+
+    @PutMapping("/{tenantId}/api-keys/{keyId}/allowed-origins")
+    public ResponseEntity<ApiKey> updateAllowedOrigins(@PathVariable UUID tenantId, @PathVariable UUID keyId,
+                                                       @RequestBody AllowedOriginsRequest request) {
+        return ResponseEntity.of(apiKeyService.updateAllowedOrigins(keyId, tenantId, request.allowedOrigins()));
     }
 
     @PostMapping("{tenantId}/api-keys/{keyId}/revoke")
@@ -64,6 +79,11 @@ public class TenantController {
         return ResponseEntity.ok(apiKeyService.getByTenant(tenantId));
     }
 
+
+    @ExceptionHandler(AllowedOrigins.InvalidOriginException.class)
+    ResponseEntity<ProblemDetail> invalidOrigin(AllowedOrigins.InvalidOriginException e) {
+        return ResponseEntity.badRequest().body(ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, e.getMessage()));
+    }
 
     @ExceptionHandler(DuplicateKeyException.class)
     ResponseEntity<ProblemDetail> duplicateName() {

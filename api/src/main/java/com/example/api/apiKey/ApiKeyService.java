@@ -4,6 +4,7 @@ import com.example.api.helpers.ApiKeyGenerator;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 
 @Service
@@ -17,10 +18,24 @@ public class ApiKeyService {
     }
 
     public CreatedApiKey create (UUID tenantId, String name)  {
-        String key = generator.newKey();
+        return create(tenantId, name, ApiKeyType.SECRET, List.of());
+    }
+
+    /** a key for the chat widget, which works only from these websites */
+    public CreatedApiKey createPublic(UUID tenantId, String name, List<String> allowedOrigins) {
+        return create(tenantId, name, ApiKeyType.PUBLIC, AllowedOrigins.check(allowedOrigins));
+    }
+
+    private CreatedApiKey create(UUID tenantId, String name, ApiKeyType type, List<String> allowedOrigins) {
+        String key = generator.newKey(type.keyPrefix());
         String prefix = key.substring(0, 10);
-        ApiKey saved = apiKeyRepository.create(tenantId, prefix, ApiKeyGenerator.hash(key), name);
-        return new CreatedApiKey(saved.id(), saved.name(), saved.prefix(), saved.createdAt(), key);
+        ApiKey saved = apiKeyRepository.create(tenantId, prefix, ApiKeyGenerator.hash(key), name, type, allowedOrigins);
+        return new CreatedApiKey(saved.id(), saved.name(), saved.prefix(), saved.type(), saved.allowedOrigins(),
+                saved.createdAt(), key);
+    }
+
+    public Optional<ApiKey> updateAllowedOrigins(UUID id, UUID tenantId, List<String> allowedOrigins) {
+        return apiKeyRepository.updateAllowedOrigins(id, tenantId, AllowedOrigins.check(allowedOrigins));
     }
 
 
