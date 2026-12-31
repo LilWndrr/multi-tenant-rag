@@ -1,6 +1,7 @@
 """Computes the benchmark's scores from the stored runs (benchmark/DESIGN.md, Task 38). No calls, no cost.
 
     python benchmark/report.py full      # or pilot, search
+    python benchmark/report.py search benchmark/reruns/mine      # runs of your own (scripts/benchmark.sh, OUT)
 
 The rules of "How a result is decided" are written out here before the full runs. Standard library only.
 """
@@ -244,6 +245,14 @@ def refusals(rows):
         print(f"- wrong refusals with every expected passage in the prompt, variant {variant}: {' / '.join(cells)}")
 
 
+def against_baseline(rows):
+    """what each change to the pipeline does to correct answers in each language (an observation, not one of H1 to H6)"""
+    for variant in sorted(set(rows) - {"1", "7"}):
+        if "1" in rows:
+            cells = [show(difference(*(per_question(rows[v][lang], correct) for v in (variant, "1")))) for lang in LANGUAGES]
+            print(f"- correct answers of variant {variant} minus variant 1: en {cells[0]}; tr {cells[1]}")
+
+
 def noise(rows):
     """how often a verdict changes by itself: variant 1's three runs"""
     for lang in LANGUAGES:
@@ -254,7 +263,9 @@ def noise(rows):
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
-    mode = sys.argv[1] if len(sys.argv) == 2 else sys.exit(__doc__)
+    mode = sys.argv[1] if len(sys.argv) in (2, 3) else sys.exit(__doc__)
+    if len(sys.argv) == 3:
+        RESULTS = Path(sys.argv[2])
     loaded = load(mode)
     if not loaded:
         sys.exit(f"no runs in {RESULTS / mode}")
@@ -264,3 +275,4 @@ if __name__ == "__main__":
         noise(loaded)
         same_questions(loaded)
         refusals(loaded)
+        against_baseline(loaded)

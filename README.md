@@ -4,6 +4,8 @@
 
 A multi-tenant RAG platform: Java 21, Spring Boot 4, Postgres with pgvector, and OpenRouter behind a `ModelGateway` that logs the token counts and cost of every call.
 
+**[What does a RAG system lose in Turkish?](docs/turkish-vs-english.md)** The same articles and questions through this pipeline in English and in Turkish: what each part is worth, and what it costs.
+
 ## Modules
 
 - `common`: model gateway, language profiles, shared code
@@ -23,4 +25,34 @@ docker compose up -d
 
 Language-specific settings live in `common/src/main/resources/profiles/`; `scripts/check-no-language-names.sh` keeps them out of Java code.
 
+## Rerun the benchmark
+
+To check the published numbers without any calls or cost, with Python 3 only:
+
+```bash
+python benchmark/report.py full
+python benchmark/report.py search
+```
+
+To run one variant yourself you need JDK 21 (`JAVA_HOME` set), Docker running, Python 3, Bash (Git Bash on Windows) and an [OpenRouter](https://openrouter.ai/settings/keys) key with some credit. Start from a fresh clone; the run refuses uncommitted changes.
+
+```bash
+export OPENROUTER_API_KEY=...            # or put it in .env, see .env.example
+python demo/prepare.py --parallel        # downloads the articles, never committed
+OUT=benchmark/reruns/mine bash scripts/benchmark.sh search 3
+```
+
+This scores full-text search with the reranker (variant 3) on the 115 questions that have an answer, in both languages, for about $0.04, in a throwaway database. Allow a few minutes for the downloads. The scores are printed at the end; compare them with "Variant 3" from the free check above.
+
+- **With answers and grading:** `full 3` instead of `search 3`, for about $0.40. Replies can differ a little between runs.
+- **Other variants:** see the table in [benchmark/DESIGN.md](benchmark/DESIGN.md). Variant 7 has no search, so only `full 7` works.
+- **`OUT` is needed:** the published answers are already in `benchmark/results/`, and answered questions are not asked again.
+- **Spending** stops at $4 per `OUT` folder; `LIMIT=1` sets another limit.
+
+The articles have their own licences, and one of them is non-commercial: [demo/README.md](demo/README.md#the-parallel-articles-benchmark-only).
+
 Design choices are recorded in [docs/decisions.md](docs/decisions.md).
+
+## Licence
+
+The code and the benchmark's scores are under the [MIT licence](LICENSE). The datasets are not part of this repository and keep their own licences: [demo/README.md](demo/README.md). The Kubernetes questions in `eval/` quote its documentation (CC BY 4.0, © The Kubernetes Authors).
