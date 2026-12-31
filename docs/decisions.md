@@ -563,3 +563,13 @@ Noted while checking: the text came out of the PDF as one section, since a PDF h
 - **`benchmark/judge_check.py`** draws the sample, shows it on a local page without the judge's verdicts, and computes the agreement. 98% of the verdicts are "correct", so all answers the judge marked down are added to the 80 random ones per language.
 - **An AI model graded the sample, not a person,** for lack of time: Claude Opus 5.6 agreed with Kimi on correctness in 77 of 80 English and 80 of 80 Turkish answers. The difference of 3.8 points is within the 5 allowed, so the scores need no warning about the languages, but they must say that no person checked them.
 - **A person can still do it later** with `python benchmark/judge_check.py grade`; those grades go to their own file, and would replace this check in the write-up.
+
+## Task 40: the public write-up (2026-12-31)
+
+- **`docs/turkish-vs-english.md`**, linked at the top of the README. Every score, cost and interval in it comes from `benchmark/report.py`, the token counts from `benchmark/results/tokens.json`, the check of the judge from `benchmark/judge_check.py`.
+- **A rerun needs its own folder:** `OUT=benchmark/reruns/mine`. The published rows are in git, so in a fresh clone the script found every question answered and asked nothing. Reruns keep their own texts and count of money too, and are not in git.
+- **Rows are published, texts are not.** The Turkish answers repeat SQuAD-TR (CC BY-NC-ND 4.0). The English ones could be shared under CC BY-SA 4.0; they are left out so that both languages can be checked in the same way.
+- **RAGTurk's scores are linked, not repeated:** they mix the language with the documents, and the rows of those runs are not stored in the repository. LaRA was never scored.
+- **Not claimed to be the first:** the related paper noted in Task 35 is still unread, and the write-up says so.
+- **Tried from a fresh clone** (2026-12-31), with the README's commands: `search 3` gave the published search scores exactly, for $0.035. `pilot 3`, 20 questions per language with answers and grading, also ran, for $0.049. A `full` run was not repeated.
+- **Licence: MIT,** for the code and the published scores. The datasets are downloaded, not included, and keep their own terms.

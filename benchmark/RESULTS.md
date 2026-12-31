@@ -51,6 +51,7 @@ Cost and time, without the judge:
 | 7 | Whole corpus, at full price | 32.56 / 78.70 | 3,108 / 3,293 |
 
 - **All unanswerable questions were refused,** in both languages and every variant.
+- **What a missing part does in each language,** in points of correct answers against variant 1: without vector search -0.3 (-3.2 to +2.0) in English and -7.5 (-13.3 to -2.0) in Turkish; without the reranker +0.6 (-1.7 to +3.2) and -6.7 (-12.2 to -1.7); without full-text search +1.4 (-0.9 to +4.1) and -2.3 (-6.1 to +0.9). An observation: only the change of the gap in H3 was an expectation.
 - **Repeat noise:** over the three baseline runs, 6 of 127 English and 5 of 127 Turkish questions changed verdict at least once (4.7% and 3.9%). The Turkish change in H4 is 4.9 points, from a single run, so it is weak evidence against larger chunks, not proof.
 - **H6 is about equal text.** With 400 tokens per chunk in both languages a right answer costs the same, because Turkish then gets less text per chunk.
 - **Variant 7 was billed far less** than the table says ($0.88 and $1.61 per 1,000 questions), since over 99% of its prompt came from the provider's cache.

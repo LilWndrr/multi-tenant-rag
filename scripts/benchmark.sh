@@ -7,16 +7,18 @@
 # Interrupted? The same command continues: answers already in the results file aren't asked again.
 # Money: stops at LIMIT dollars (default 4) over all runs together, counted in benchmark/results/spending.csv.
 # Numbers go to benchmark/results/<mode>/, texts and logs to benchmark/private/, which is not in git.
+# A run of your own: OUT=benchmark/reruns/mine scripts/benchmark.sh search 3. The published answers are in
+# benchmark/results, so without OUT there is nothing left to ask. OUT also starts its own count of the money.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mode=${1:-}
 case "$mode" in
   pilot) shift; if [ "$#" -eq 0 ]; then set -- 1 3 7; fi ;;
   search | full) shift ;;
-  *) sed -n '2,10p' "$0" >&2; exit 2 ;;
+  *) sed -n '2,12p' "$0" >&2; exit 2 ;;
 esac
 if [ "$#" -eq 0 ]; then
-  sed -n '2,10p' "$0" >&2
+  sed -n '2,12p' "$0" >&2
   exit 2
 fi
 for run in "$@"; do
@@ -43,14 +45,20 @@ if [ -f .env ]; then
 fi
 
 limit=${LIMIT:-4}
-ledger=benchmark/results/spending.csv
+results=${OUT:-benchmark/results}
+results=${results%/}
+case "$results" in
+  /* | [A-Za-z]:* | *\\*) echo "OUT is a folder inside the project, like benchmark/reruns/mine" >&2; exit 2 ;;
+esac
 private=benchmark/private
+if [ "$results" != benchmark/results ]; then private=$results/private; fi
+ledger=$results/spending.csv
 copy=target/benchmark/src
 container=rag-benchmark
 port=${BENCHMARK_PORT:-5545}
 export SPRING_DATASOURCE_URL="jdbc:postgresql://localhost:$port/rag"
 export RAG_EVAL_DATA_ROOT="$root/demo/data"
-mkdir -p "benchmark/results/$mode" "$private/logs" target/benchmark
+mkdir -p "$results/$mode" "$private/logs" target/benchmark
 [ -f "$ledger" ] || echo "date,mode,index,runs,usd" > "$ledger"
 quiet="--spring.main.web-application-type=none --spring.main.banner-mode=off --logging.level.root=WARN"
 sets="$root/eval/parallel/bench-en.yaml,$root/eval/parallel/bench-tr.yaml"
@@ -149,7 +157,7 @@ PY
   echo "== $mode, variant $variant, run $number (\$$left left, this index included)"
   if ! (cd "$copy/api" && java -jar target/api-*.jar $quiet $settings --rag.benchmark.sets="$sets" \
       --rag.benchmark.variant="$variant" --rag.benchmark.run="$number" --rag.benchmark.limit-usd="$left" \
-      --rag.benchmark.out="$root/benchmark/results/$mode/$name.jsonl" \
+      --rag.benchmark.out="$root/$results/$mode/$name.jsonl" \
       --rag.benchmark.texts="$root/$private/$mode/$name.jsonl" \
       --rag.chat.sources=6 --rag.models.chat-providers=DeepInfra --rag.models.chat-fallbacks=false \
       --rag.eval.git-commit="$commit" --rag.eval.git-dirty="$dirty") > "$private/logs/$mode-$name.log" 2>&1; then
@@ -162,4 +170,4 @@ done
 close_index
 echo "spent so far, all runs:"
 cat "$ledger"
-"$python" -X utf8 benchmark/report.py "$mode"
+"$python" -X utf8 benchmark/report.py "$mode" "$results"
