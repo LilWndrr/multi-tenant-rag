@@ -1,5 +1,6 @@
 package com.example.api.tenant;
 
+import com.example.api.apiKey.ApiKeyType;
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.annotation.RequestScope;
 
@@ -10,6 +11,7 @@ import java.util.UUID;
 public class TenantContext {
     private UUID tenantId;
     private UUID apiKeyId;
+    private ApiKeyType apiKeyType;
     private String languageProfile;
 
     public UUID getTenantId() {
@@ -39,6 +41,14 @@ public class TenantContext {
 
     public void setApiKeyId(UUID apiKeyId) {
         this.apiKeyId = apiKeyId;
+    }
+
+    public ApiKeyType getApiKeyType() {
+        return apiKeyType;
+    }
+
+    public void setApiKeyType(ApiKeyType apiKeyType) {
+        this.apiKeyType = apiKeyType;
     }
 
     // set(...) called once by the filter, getters for everyone else

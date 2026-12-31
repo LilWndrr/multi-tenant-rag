@@ -133,7 +133,9 @@ export function mount(options: Options): void {
       const problem = error instanceof ChatError ? error.problem : 'unfinished';
       keepAtBottom(() => {
         if (text === '') body.remove(); // what has arrived stays readable
-        const line = element('p', 'problem', texts[problem]);
+        const explanation =
+          problem === 'limited' ? texts.limited((error as ChatError).waitSeconds) : texts[problem];
+        const line = element('p', 'problem', explanation);
         if (problem !== 'refused') {
           line.append(
             ' ',

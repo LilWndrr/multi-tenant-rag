@@ -129,6 +129,13 @@ test('a refused key offers no retry', async () => {
   expect(root().querySelector('.retry')).toBeNull();
 });
 
+test('too many questions: says how long to wait', async () => {
+  fetchMock.mockImplementation(async () => new Response(null, { status: 429, headers: { 'Retry-After': '6' } }));
+  submit('Why?');
+  await settled();
+  expect(find('.problem').textContent).toBe('Too many questions right now. Try again in 6 seconds. Try again');
+});
+
 test('the language falls back to English', () => {
   expect(textsFor('tr-TR').send).toBe('Gönder');
   expect(textsFor('de').send).toBe('Send');

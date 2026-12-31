@@ -62,6 +62,7 @@ public class ApiKeyAuthFilter extends OncePerRequestFilter {
         }
         tenantContext.setTenantId(authenticatedKey.tenantId());
         tenantContext.setApiKeyId(authenticatedKey.apiKeyId());
+        tenantContext.setApiKeyType(authenticatedKey.type());
         tenantContext.setLanguageProfile(authenticatedKey.languageProfile());
         chain.doFilter(request, response);
     }
