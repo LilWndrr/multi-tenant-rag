@@ -11,6 +11,7 @@ A multi-tenant RAG platform: Java 21, Spring Boot 4, Postgres with pgvector, and
 - `common`: model gateway, language profiles, shared code
 - `api`: tenant admin, API keys, the public `/v1` API; owns the Flyway migrations
 - `worker`: background jobs
+- `widget`: the chat for a client's website (TypeScript, not a Maven module)
 
 ## Run locally
 
@@ -24,6 +25,35 @@ docker compose up -d
 `./mvnw verify` uses Testcontainers, so Docker must be running. Tests that call OpenRouter run only when `OPENROUTER_API_KEY` is set.
 
 Language-specific settings live in `common/src/main/resources/profiles/`; `scripts/check-no-language-names.sh` keeps them out of Java code.
+
+## The chat widget
+
+`widget/` holds the chat a client adds to a website, with one line and no build step on their side:
+
+```html
+<script src="https://.../widget.js" data-key="pk_..."></script>
+```
+
+- `data-key`: a public key that allows the page's address.
+- `data-api`: the API's address, if it isn't the one the script comes from.
+- `data-lang`: `en` or `tr`, if the page's `<html lang>` isn't right.
+
+To try it you need Node.js 24, the API on port 8080 and a tenant with documents. Make a public key that allows `http://localhost:5174`:
+
+```bash
+curl -X POST localhost:8080/admin/tenants/TENANT_ID/api-keys \
+  -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" \
+  -d '{"name":"widget test","type":"public","allowedOrigins":["http://localhost:5174"]}'
+```
+
+Then start the test page and paste the key at <http://localhost:5174>:
+
+```bash
+cd widget
+npm ci
+npm test
+npm run demo
+```
 
 ## Rerun the benchmark
 

@@ -1,0 +1,16 @@
+{
+  "name": "rag-widget",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && vite build",
+    "test": "vitest run",
+    "demo": "vite build && vite preview --port 5174 --strictPort"
+  },
+  "devDependencies": {
+    "jsdom": "^31.3.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}

@@ -1,0 +1,127 @@
+/* !important: the page's own rules for this element would otherwise win over :host. Sizes are in px because rem
+   follows the page's font size. */
+:host {
+  all: initial !important;
+  position: fixed !important;
+  right: 20px !important;
+  bottom: 20px !important;
+  z-index: 2147483647 !important;
+  direction: ltr !important;
+  color-scheme: light !important;
+  font: 15px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif !important;
+  color: #1c2321 !important;
+}
+
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+button, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid #17695a; outline-offset: 2px; }
+
+.launcher, .send {
+  border: 0;
+  border-radius: 6px;
+  background: #17695a;
+  color: #fff;
+  font-weight: 600;
+}
+.launcher { padding: 12px 18px; box-shadow: 0 2px 10px rgb(0 0 0 / 25%); }
+.launcher:hover, .send:hover { background: #115044; }
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  width: 380px;
+  height: min(600px, calc(100vh - 40px));
+  overflow: hidden;
+  border: 1px solid #c9d1ce;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: 0 6px 28px rgb(0 0 0 / 20%);
+}
+
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 8px 8px 16px;
+  border-bottom: 1px solid #dde3e0;
+}
+h2 { font-size: 16px; font-weight: 600; }
+.close { width: 36px; height: 36px; border: 0; border-radius: 6px; background: none; font-size: 24px; line-height: 1; }
+.close:hover { background: #eef2f0; }
+
+.messages {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.messages:focus-visible { outline-offset: -2px; }
+.messages > * { flex: none; }
+.welcome, .searching, .notice, .heading { color: #56625e; }
+.question {
+  align-self: flex-end;
+  max-width: 85%;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #e6f0ed;
+  white-space: pre-wrap;
+}
+.text { white-space: pre-wrap; }
+code, pre { border-radius: 4px; background: #eef2f0; font: 13px/1.5 ui-monospace, Consolas, monospace; }
+code { padding: 1px 4px; }
+pre { margin: 10px 0; padding: 10px; overflow-x: auto; white-space: pre; overflow-wrap: normal; }
+
+.marker {
+  min-width: 20px;
+  height: 20px;
+  margin: 0 1px;
+  padding: 0 5px;
+  border: 1px solid #17695a;
+  border-radius: 4px;
+  background: #fff;
+  color: #17695a;
+  font-size: 12px;
+  line-height: 18px;
+}
+.marker:hover, .marker[aria-expanded='true'] { background: #17695a; color: #fff; }
+
+.sources { margin-top: 10px; padding: 8px 0 0; border-top: 1px solid #dde3e0; list-style: none; }
+.source {
+  padding: 3px 0;
+  border: 0;
+  background: none;
+  color: #17695a;
+  font-size: 13px;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.source[aria-expanded='true'] { font-weight: 600; }
+.passage { flex: none; display: flex; align-items: flex-start; max-height: 40%; overflow-y: auto; border-top: 1px solid #dde3e0; background: #eef2f0; font-size: 13px; }
+.passage-text { flex: 1; min-width: 0; padding: 10px 0 12px 16px; overflow-wrap: anywhere; }
+.passage .close { flex: none; margin: 4px 8px; }
+.passage .close:hover { background: #dde3e0; }
+.heading { display: block; }
+.passage p { margin-top: 6px; }
+
+.problem { color: #9b2c1f; }
+.text + .problem { margin-top: 8px; }
+.retry { padding: 0; border: 0; background: none; color: inherit; font-weight: 600; text-decoration: underline; }
+
+form { display: flex; align-items: flex-end; gap: 8px; padding: 12px 12px 0; border-top: 1px solid #dde3e0; }
+/* 16px: phones zoom into the page when a smaller field gets focus */
+textarea { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid #87938f; border-radius: 6px; background: #fff; font-size: 16px; resize: none; }
+textarea::placeholder { color: #66726e; opacity: 1; }
+.send { height: 42px; padding: 0 16px; }
+.send:disabled { background: #87938f; cursor: default; }
+.notice { padding: 6px 14px 10px; font-size: 12px; }
+
+@media (max-width: 480px) {
+  .panel { position: fixed; inset: 0; width: 100%; height: 100dvh; border: 0; border-radius: 0; }
+}
