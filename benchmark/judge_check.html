@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Judge check</title>
+<style>
+  :root { color-scheme: light dark; --line: light-dark(#d5d9de, #3a4048); --soft: light-dark(#f3f5f7, #1e2227);
+    --muted: light-dark(#5a636e, #9aa4af); --accent: light-dark(#0b6157, #5cc4b5); --on: light-dark(#fff, #10201d); }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.55 "Segoe UI", system-ui, sans-serif; background: light-dark(#fff, #15181c); color: light-dark(#1b2026, #e4e8ec); }
+  main { max-width: 860px; margin: 0 auto; padding: 20px 20px 210px; }
+  header { display: flex; gap: 16px; align-items: center; color: var(--muted); font-size: 14px; }
+  progress { flex: 1; height: 8px; accent-color: var(--accent); }
+  h1 { font-size: 22px; line-height: 1.35; margin: 22px 0 16px; }
+  h2 { font-size: 14px; margin: 0 0 4px; color: var(--muted); font-weight: 600; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .box { border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  details { border-top: 1px solid var(--line); padding: 10px 0; }
+  summary { cursor: pointer; font-weight: 600; }
+  details p { white-space: pre-wrap; overflow-wrap: anywhere; margin: 8px 0 4px; }
+  #rules { margin-top: 14px; font-size: 15px; } #rules ul { margin: 8px 0; padding-left: 22px; }
+  #sources { margin-top: 24px; }
+  .note { color: var(--muted); font-size: 14px; }
+  footer { position: fixed; inset: auto 0 0 0; background: var(--soft); border-top: 1px solid var(--line); }
+  footer > div { max-width: 860px; margin: 0 auto; padding: 12px 20px; display: grid; gap: 10px; }
+  .row { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; }
+  button { font: inherit; padding: 7px 14px; border-radius: 6px; border: 1px solid var(--line); background: light-dark(#fff, #262b31); color: inherit; cursor: pointer; }
+  button[aria-pressed=true], #next { background: var(--accent); color: var(--on); border-color: var(--accent); }
+  button:disabled { opacity: .45; cursor: default; }
+  button:focus-visible, summary:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  label { display: flex; gap: 6px; align-items: center; margin-right: 10px; }
+  kbd { font: 12px Consolas, monospace; opacity: .7; margin-left: 6px; }
+  .end { margin-left: auto; }
+  #error { color: light-dark(#a3211b, #ff9c94); }
+  @media (max-width: 640px) { .pair { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <header><span id="count"></span><progress id="bar"></progress><span id="language"></span></header>
+  <details id="rules">
+    <summary>How to grade</summary>
+    <p>These are the judge's own rules. Decide the two things independently.</p>
+    <ul>
+      <li><b>Correct:</b> states everything the reference answer states and contradicts none of it. Other wording or extra detail is fine.</li>
+      <li><b>Partly correct:</b> states part of the reference answer and contradicts none of it.</li>
+      <li><b>Incorrect:</b> contradicts the reference answer, or states none of it.</li>
+      <li><b>Unsupported claim:</b> the answer says something that no source states or directly implies, even if you know it is true.</li>
+    </ul>
+    <p>"Hard to understand" is not a grade. Tick it when the question or the passage is so badly written that it could make the system fail.</p>
+  </details>
+  <h1 id="question"></h1>
+  <div class="pair">
+    <section><h2>Reference answer</h2><div class="box" id="reference"></div></section>
+    <section><h2>The system's answer</h2><div class="box" id="answer"></div></section>
+  </div>
+  <section id="sources"><h2>Sources</h2><p class="note" id="corpus" hidden>This answer was given with all articles in the prompt. Only the ones that matter are shown, so the numbers in the answer don't match these.</p><div id="list"></div></section>
+</main>
+<footer><div>
+  <div class="row" id="grades" role="group" aria-label="Correctness">
+    <button data-grade="correct">Correct<kbd>1</kbd></button>
+    <button data-grade="partial">Partly correct<kbd>2</kbd></button>
+    <button data-grade="incorrect">Incorrect<kbd>3</kbd></button>
+  </div>
+  <div class="row">
+    <label><input type="checkbox" id="unsupported">Has an unsupported claim<kbd>U</kbd></label>
+    <label><input type="checkbox" id="badTranslation">Hard to understand<kbd>H</kbd></label>
+    <span class="end row"><button id="back">Back</button><button id="next">Save and next<kbd>Enter</kbd></button></span>
+  </div>
+  <div id="error" role="alert"></div>
+</div></footer>
+<script>
+const $ = id => document.getElementById(id);
+let items, grades, at, choice, saving = false;
+
+function show() {
+  const item = items[at], saved = grades[item.key];
+  const done = Object.keys(grades).length;
+  $("count").textContent = `Answer ${at + 1} of ${items.length}, ${done} graded`;
+  $("bar").max = items.length; $("bar").value = done;
+  $("language").textContent = item.language === "en" ? "English" : "Turkish";
+  for (const field of ["question", "reference", "answer"]) { $(field).textContent = item[field]; $(field).lang = item.language; }
+  $("corpus").hidden = !item.wholeCorpus;
+  const cited = new Set([...item.answer.matchAll(/\[([\d,\s]+)\]/g)].flatMap(m => m[1].split(",").map(Number)));
+  $("list").replaceChildren(...item.sources.map(([file, heading, text], i) => {
+    const box = document.createElement("details"), title = document.createElement("summary"), body = document.createElement("p");
+    box.open = !item.wholeCorpus && cited.has(i + 1);
+    title.textContent = (item.wholeCorpus ? "" : `[${i + 1}] `) + (heading || file);
+    body.textContent = text; body.lang = item.language;
+    box.append(title, body);
+    return box;
+  }));
+  $("unsupported").checked = saved?.unsupported ?? false;
+  $("badTranslation").checked = saved?.badTranslation ?? false;
+  choose(saved?.correctness);
+  $("back").disabled = at === 0;
+  $("error").textContent = "";
+  scrollTo(0, 0);
+}
+
+function choose(value) {
+  choice = value;
+  for (const b of $("grades").children) b.setAttribute("aria-pressed", b.dataset.grade === value);
+  $("next").disabled = !value;
+}
+
+async function save() {
+  if (!choice || saving) return;
+  saving = true;
+  const grade = { key: items[at].key, correctness: choice, unsupported: $("unsupported").checked, badTranslation: $("badTranslation").checked };
+  try {
+    const reply = await fetch("/grade", { method: "POST", body: JSON.stringify(grade) });
+    if (!reply.ok) throw new Error();
+  } catch {
+    $("error").textContent = "Not saved. Is the program in the terminal still running?";
+    return;
+  } finally { saving = false; }
+  grades[grade.key] = grade;
+  if (at < items.length - 1) { at++; show(); return; }
+  const open = items.findIndex(i => !grades[i.key]);
+  if (open >= 0) { at = open; show(); return; }
+  show();
+  $("error").textContent = "All answers are graded. You can close this page.";
+}
+
+$("grades").onclick = e => { const b = e.target.closest("button"); if (b) choose(b.dataset.grade); };
+$("next").onclick = save;
+$("back").onclick = () => { if (at > 0) { at--; show(); } };
+document.onkeydown = e => {
+  if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  const pick = { 1: "correct", 2: "partial", 3: "incorrect" }[e.key];
+  if (pick) choose(pick);
+  else if (e.key.toLowerCase() === "u") $("unsupported").click();
+  else if (e.key.toLowerCase() === "h") $("badTranslation").click();
+  else if (e.key === "Enter" && !document.activeElement.matches("summary, #back, #next")) { e.preventDefault(); save(); }
+};
+fetch("/items").then(r => r.json()).then(data => {
+  ({ items, grades } = data);
+  at = Math.max(0, items.findIndex(i => !grades[i.key]));
+  $("rules").open = Object.keys(grades).length === 0;
+  show();
+});
+</script>
+</body>
+</html>
