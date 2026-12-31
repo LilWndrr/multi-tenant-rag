@@ -15,7 +15,7 @@ The gap is English minus Turkish, in points, with its 95% interval.
 
 **In short:** with the whole pipeline, no gap in correct answers is shown (95.9% and 94.5%). Take the reranker or one of the two searches away, or put everything in the prompt, and Turkish loses more than English. It mostly loses by refusing to answer, not by answering wrongly.
 
-**Not checked yet:** the answers were graded by a model. The comparison with grading by hand (Task 39) is still to come, and the answer scores hold only as far as it agrees.
+**No person has checked the grades.** The answers were graded by one AI model and a sample was graded again by another (see "Is the judge right?"). They agree closely, but two models can share a mistake.
 
 ## Answers and search (Task 38, 2026-12-29)
 
@@ -66,6 +66,21 @@ Cost and time, without the judge:
 ### One answer graded again
 
 `university-of-chicago-5`, English, second baseline run: the network was down for about a minute and all three attempts to grade it failed. It was graded afterwards with the same judge, prompt and settings, as the design says, and is marked `regraded` in the row. No verdict in the first table depends on it.
+
+## Is the judge right? (Task 39, 2026-12-31)
+
+The design asked for a check by hand. **This is not one:** Claude Opus 5.6, an AI model from another family than the judge (Kimi K3.2 Flash) and the answer model (DeepSeek V4.1 Flash), graded the sample with the judge's own rules. Grades: `results/judge-check-claude.jsonl`. To repeat: `python benchmark/judge_check.py report benchmark/results/judge-check-claude.jsonl`.
+
+| Same verdict as the judge | English | Turkish |
+|---|---|---|
+| Correctness, 80 random answers per language | 77 of 80 (96.2%) | 80 of 80 (100.0%) |
+| Unsupported claims, the same answers | 80 of 80 (100.0%) | 79 of 80 (98.8%) |
+| Correctness, all answers the judge marked down | 7 of 8 | 10 of 10 |
+
+- **The languages differ by 3.8 points,** within the 5 the design allows. In all three disagreements about correctness the judge said "correct" and the check "partly correct", all in English. So if the judge favours a language, it is English, and the real gap would be smaller, not larger.
+- **The judge is not fully consistent:** the same English answer, word for word, was "correct" in three runs and "partly correct" in one.
+- **Limits:** the judge's verdicts were not shown during grading, but the same model had written the judge's instructions and had already read most of the marked-down answers with their verdicts, so agreement on those proves little. It checked claims against the best matching sentences of the cited sources, and against the full sources where in doubt.
+- **Refusals are not part of this:** they are recognised by their fixed wording, not by the judge.
 
 ## Tokens for the same content (Task 37, 2026-12-29)
 

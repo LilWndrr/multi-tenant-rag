@@ -557,3 +557,9 @@ Noted while checking: the text came out of the PDF as one section, since a PDF h
 - **Result** (`benchmark/RESULTS.md`): the whole pipeline shows no gap in correct answers (95.9% English, 94.5% Turkish). H3, H5 and H6 are confirmed, H4 is refuted, H2 is undecided. It cost $2.45, pilot included.
 - **We keep the settings as they are.** The reranker and both searches are what keeps Turkish level with English, so none of them should be dropped to save money. Chunks of 900 tokens for Turkish made its search better, its answers no better, and each right answer 2.2 times as expensive.
 - **The next thing to improve in Turkish is refusals, not search:** 50 of 56 wrong ones had every expected passage in the prompt. Not started; it would need its own test, not this benchmark's questions, or we would tune on the test.
+
+## Task 39: checking the judge (2026-12-31)
+
+- **`benchmark/judge_check.py`** draws the sample, shows it on a local page without the judge's verdicts, and computes the agreement. 98% of the verdicts are "correct", so all answers the judge marked down are added to the 80 random ones per language.
+- **An AI model graded the sample, not a person,** for lack of time: Claude Opus 5.6 agreed with Kimi on correctness in 77 of 80 English and 80 of 80 Turkish answers. The difference of 3.8 points is within the 5 allowed, so the scores need no warning about the languages, but they must say that no person checked them.
+- **A person can still do it later** with `python benchmark/judge_check.py grade`; those grades go to their own file, and would replace this check in the write-up.

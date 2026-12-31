@@ -1,11 +1,12 @@
-"""Checks the judge by hand: a person grades a sample of the benchmark's answers without seeing the judge's verdicts
+"""Checks the judge: someone else grades a sample of the benchmark's answers without being shown the judge's verdicts
 (benchmark/DESIGN.md, Task 39). No model calls, no cost. Standard library only.
 
     python benchmark/judge_check.py grade       # opens the grading page; stop and continue whenever you like
     python benchmark/judge_check.py report      # agreement per language; shows the judge's verdicts, so grade first
 
 The page reads the answers from benchmark/private/full/, which exist only on the machine that ran the benchmark.
-The grades have no text and go to benchmark/results/judge-check.jsonl.
+The grades have no text and go to benchmark/results/judge-check.jsonl; another file can be given as the last argument.
+judge-check-claude.jsonl holds the grades of an AI model, Claude Opus 5.6, not of a person.
 
 The sample, per language: 80 random verdicts, no question twice (about 10%), which the agreement rate is computed from.
 Nearly all verdicts are "correct", so 80 random ones say little about the others: every different answer the judge
@@ -158,7 +159,7 @@ def report(file):
         "Unsupported claims (any or none)": lambda k: grades[k]["unsupported"] == (verdicts[k]["unsupportedClaims"] > 0),
     }
     rates = {name: {} for name in agree}
-    print("Agreement between the judge and the person\n\n| | English | Turkish |\n|---|---|---|")
+    print(f"Agreement between the judge and the grades in {file.name}\n\n| | English | Turkish |\n|---|---|---|")
     parts = {"random sample": lambda k, lang: k in sample[lang],
              "answers the judge marked down": lambda k, lang: marked_down(verdicts[k])}
     for part, belongs in parts.items():
@@ -179,13 +180,13 @@ def report(file):
             gap = by["en"] - by["tr"]
             print(f"{name}: the languages differ by {gap:+.1f} points" + (
                 " - MORE THAN 5: the answer scores are published with this warning first" if abs(gap) > 5 else ", within the 5 allowed"))
-    print("\nDisagreements (judge -> person):")
+    print("\nDisagreements (judge -> grader):")
     for k in sorted(grades):
         judge = verdicts[k]
         said = f"{judge['correctness']}{', unsupported claim' if judge['unsupportedClaims'] else ''}"
-        person = f"{grades[k]['correctness']}{', unsupported claim' if grades[k]['unsupported'] else ''}"
-        if said != person:
-            print(f"- {k}{'' if k in sample[judge['language']] else ' (not in the random sample)'}: {said} -> {person}")
+        grader = f"{grades[k]['correctness']}{', unsupported claim' if grades[k]['unsupported'] else ''}"
+        if said != grader:
+            print(f"- {k}{'' if k in sample[judge['language']] else ' (not in the random sample)'}: {said} -> {grader}")
 
 
 if __name__ == "__main__":
