@@ -573,3 +573,14 @@ Noted while checking: the text came out of the PDF as one section, since a PDF h
 - **Not claimed to be the first:** the related paper noted in Task 35 is still unread, and the write-up says so.
 - **Tried from a fresh clone** (2026-12-31), with the README's commands: `search 3` gave the published search scores exactly, for $0.035. `pilot 3`, 20 questions per language with answers and grading, also ran, for $0.049. A `full` run was not repeated.
 - **Licence: MIT,** for the code and the published scores. The datasets are downloaded, not included, and keep their own terms.
+
+## Task 43: public keys for the widget (2026-12-31)
+
+- **Two kinds of keys in one table.** A secret key (`rk_`) is for a client's server and works as before. A public key (`pk_`) stands in a web page, where every visitor can read it, so it may only call `POST /v1/chat`, and only from its own list of websites. The filter names what a public key may do and refuses the rest, so an endpoint added later is closed to it.
+- **The websites belong to the key,** not to the tenant: a client with two sites can revoke one without the other. `PUT /admin/tenants/{id}/api-keys/{keyId}/allowed-origins` changes the list without a new key.
+- **Exact addresses only,** compared letter by letter with the browser's `Origin` header: no `*`, no path, `http` only for localhost. One that could never match (`https://client.com/`, `:443`) is refused with the reason instead of stored. The demo site of Task 50, opened from another computer over plain `http`, will need https or a decision here.
+- **403 for an unlisted or missing website, before any model is called.** 401 stays for unknown and revoked keys.
+- **The preflight is answered for any website.** The browser sends it without the key, so there is no list to check yet. It allows nothing by itself: the question that follows is checked, and only an allowed website may read the answer.
+- **What this doesn't do:** a program outside a browser can send any `Origin`, so this keeps a key from being used on other websites, not from being abused. Rate limits and quotas (Tasks 45 and 46) must be in before a public key goes on a real website.
+- **A tenant with a public key is public:** visitors can ask about every document it has, and citations show passages. Private documents belong in another tenant.
+- **Fixed on the way:** the header `Authorization: Bearer` with nothing after it gave a 500 instead of a 401.

@@ -1,4 +1,7 @@
 package com.example.api.apiKey;
 
-public record CreateApiKeyRequest(String name) {
+import java.util.List;
+
+// without a type it is a secret key
+public record CreateApiKeyRequest(String name, String type, List<String> allowedOrigins) {
 }

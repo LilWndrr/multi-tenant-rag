@@ -9,10 +9,11 @@ import java.util.Base64;
 public class ApiKeyGenerator {
     private static final SecureRandom RANDOM = new SecureRandom();   // one instance, reused
 
-    public String newKey() {
+    /** a new key that starts with the given prefix, which tells the kinds of keys apart */
+    public String newKey(String prefix) {
         byte[] bytes = new byte[32];
         RANDOM.nextBytes(bytes);
-        return "rk_" + Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        return prefix + Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
     public static byte[] hash(String key) {
