@@ -144,6 +144,23 @@ class DailyLimitsTest {
         ask().andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("spending_limit_reached"));
     }
 
+    // Task 47; only the row matters here, not what it decrypts to
+    @Test
+    void aClientWithItsOwnProviderKey_hasNeitherLimit_andItsSpendingIsNotOurs() throws Exception {
+        UUID payer = tenantService.create("t-" + UUID.randomUUID(), "en").id();
+        used(payer, "answer", 1, 0, "9", now());
+        jdbc.sql("update usage_daily set own_key = true where tenant_id = :t").param("t", payer).update();
+        used(tenant, "answer", 5000, 0, "0.001", now());
+        ask().andExpect(jsonPath("$.code").value("daily_quota_reached"));   // not the spending cap
+
+        used(null, "judge", 1, 0, "1", now());
+        jdbc.sql("insert into client_provider_keys (tenant_id, encrypted_key) values (:t, '\\x00')").param("t", tenant).update();
+        ask().andExpect(status().isOk());
+
+        jdbc.sql("delete from client_provider_keys").update();
+        ask().andExpect(status().isTooManyRequests());
+    }
+
     @Test
     void oneClientsQuota_canBeChanged_stoppedAndReset() throws Exception {
         used(tenant, "answer", 1500, 0, "0.001", now());

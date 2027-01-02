@@ -2,6 +2,7 @@ package com.example.worker.ingestion;
 
 import com.example.common.enums.DocumentErrorCode;
 import com.example.common.profile.LanguageProfile;
+import com.example.common.providerkey.ClientKeyException;
 import com.example.common.tenant.TenantTransactions;
 import com.example.common.usage.SpendingCap;
 import com.example.worker.chunking.ChunkRepository;
@@ -60,7 +61,7 @@ public class ParsingIngestionPipeline implements IngestionPipeline {
 
     @Override
     public boolean process(UUID documentId, UUID tenantId, DocumentSource source) {
-        if (spendingCap.reached()) {
+        if (spendingCap.reachedFor(tenantId)) {
             throw new IngestionException(DocumentErrorCode.spending_limit_reached, "the platform's daily spending limit is reached");
         }
         ParsedDocument parsed;
@@ -78,6 +79,8 @@ public class ParsingIngestionPipeline implements IngestionPipeline {
         List<float[]> vectors;
         try {
             vectors = chunkEmbedder.embed(chunks, profile.embeddingModel(), tenantId);
+        } catch (ClientKeyException e) {
+            throw new IngestionException(DocumentErrorCode.provider_key_rejected, e);
         } catch (RuntimeException e) {
             throw new IngestionException(DocumentErrorCode.embedding_failed, e);
         }

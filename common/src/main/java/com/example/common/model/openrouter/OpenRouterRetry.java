@@ -58,6 +58,16 @@ public class OpenRouterRetry {
         return false;
     }
 
+    /** The provider's HTTP status behind an error, or 0. */
+    static int statusOf(Throwable error) {
+        for (Throwable t = error; t != null && t.getCause() != t; t = t.getCause()) {
+            if (t instanceof OpenAIServiceException service) {
+                return service.statusCode();
+            }
+        }
+        return 0;
+    }
+
     static boolean isRetryableStatus(int status) {
         return status == 429 || status >= 500;
     }
