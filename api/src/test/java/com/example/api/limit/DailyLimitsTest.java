@@ -96,6 +96,11 @@ class DailyLimitsTest {
                 .contentType(MediaType.APPLICATION_JSON).content("{\"question\": \"q\"}"));
     }
 
+    // The answer is written on another thread: without waiting, it could reach chatService after the test has moved on
+    private void askAndWaitForTheAnswer() throws Exception {
+        ask().andExpect(status().isOk()).andReturn().getAsyncResult(5_000);
+    }
+
     private ResultActions admin(MockHttpServletRequestBuilder request) throws Exception {
         return mvc.perform(request.header("Authorization", "Bearer test-token"));
     }
@@ -107,7 +112,7 @@ class DailyLimitsTest {
     @Test
     void theQuota_countsInputAndOutput_andTheErrorSaysWhyAndUntilWhen() throws Exception {
         used(tenant, "answer", 900, 99, "0.001", now());
-        ask().andExpect(status().isOk());
+        askAndWaitForTheAnswer();
 
         used(tenant, "answer", 0, 1, "0.001", now());
         clearInvocations(chatService);
@@ -129,7 +134,7 @@ class DailyLimitsTest {
         used(tenant, "answer", 5000, 0, "0.001", now().minusDays(1));
         used(tenant, "ingestion-embedding", 5000, 0, "0.001", now());
         used(other, "answer", 5000, 0, "0.001", now());
-        ask().andExpect(status().isOk());
+        askAndWaitForTheAnswer();
     }
 
     @Test
@@ -138,7 +143,7 @@ class DailyLimitsTest {
         used(other, "ingestion-embedding", 1, 0, "0.3", now());
         used(null, "judge", 1, 0, "0.1", now());
         used(other, "answer", 1, 0, "5", now().minusDays(1));
-        ask().andExpect(status().isOk());
+        askAndWaitForTheAnswer();
 
         used(other, "rerank", 0, 0, "0.1", now());
         ask().andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("spending_limit_reached"));
@@ -155,7 +160,7 @@ class DailyLimitsTest {
 
         used(null, "judge", 1, 0, "1", now());
         jdbc.sql("insert into client_provider_keys (tenant_id, encrypted_key) values (:t, '\\x00')").param("t", tenant).update();
-        ask().andExpect(status().isOk());
+        askAndWaitForTheAnswer();
 
         jdbc.sql("delete from client_provider_keys").update();
         ask().andExpect(status().isTooManyRequests());
@@ -168,7 +173,7 @@ class DailyLimitsTest {
 
         setQuota(tenant, "{\"dailyTokens\": 2000}").andExpect(status().isOk())
                 .andExpect(jsonPath("$.dailyTokenQuota").value(2000));
-        ask().andExpect(status().isOk());
+        askAndWaitForTheAnswer();
         admin(get("/admin/tenants"))
                 .andExpect(jsonPath("$[?(@.id == '" + tenant + "')].dailyTokenQuota").value(2000));
 
