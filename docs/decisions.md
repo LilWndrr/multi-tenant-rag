@@ -631,3 +631,15 @@ Noted while checking: the text came out of the PDF as one section, since a PDF h
 - **Separate models for each key.** Spring AI accepts an API key in a request's options but ignores it there: the client is built once, with our key, so we would have paid. `OpenRouterAccounts` keeps one set of models per client and rebuilds it when the key changes. The key is read from the database for every call, one small query, so a change counts at once in the API and the worker.
 - **Who paid is recorded:** `own_key` in `model_calls` and `usage_daily` (V14), and `ownKey` in `GET /v1/usage`. Those calls don't count toward the daily quota or the spending cap (Task 46), and a client with its own key has neither. The rate limits (Task 45) stay, since they protect the server.
 - **Tested against a local stand-in for OpenRouter** that writes down the key of every request: all three kinds of calls carry the client's key, another client's calls don't, and after a refusal no request carries ours. With logging on TRACE the key isn't in the log. Not tried with a second real account.
+
+## Task 48: the admin app, part 1 (2027-01-02)
+
+- **Two parts.** First login, clients and keys; then documents, chat, usage and evaluation scores.
+- **No side-by-side view of RAG and long context,** which the plan had. That comparison was dropped with the smaller Phase 5, no code for it exists, and each long-context question would send all of a client's documents to the model.
+- **React, Vite and no other libraries at runtime,** about 75 kB compressed. The pages are addresses after `#`, so the server needs no rules for them and the built files work under any path.
+- **Login:** the admin token once, then a cookie for 8 hours that scripts in the page can't read (`HttpOnly`), that other websites can't use (`SameSite=Strict`) and that travels only over https (`Secure`; browsers make an exception for localhost). The app stores nothing itself. Scripts go on using the token as before.
+- **The session is not stored:** the cookie holds its end time, signed with the admin token. A new `ADMIN_TOKEN` ends every session. Logging out removes the cookie from the browser, but a copy made before would work until its 8 hours are over.
+- **A header of its own, `X-Admin-App`, is needed with the cookie.** To a browser every port of localhost, and every subdomain, is the same site, so `SameSite` alone would let the widget's test page act as the admin. Another website can't add the header, because `/admin` answers no preflight.
+- **Wrong tokens are not counted.** The token has always been open to guessing through any `/admin` address, so it must be long and random.
+- **The app and `/admin/*` share one address:** Vite passes the calls on locally, and CloudFront has to do the same in Phase 7.
+- **A key and its `<script>` tag are shown once,** right after the key is made, since only its hash is stored. `VITE_WIDGET_URL` and `VITE_API_URL` set the addresses in the tag when the app is built.

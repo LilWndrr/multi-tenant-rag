@@ -2,45 +2,52 @@ package com.example.api.admin;
 
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
+import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.web.filter.OncePerRequestFilter;
+import org.springframework.web.util.WebUtils;
 
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
 
+// /admin/* is open to the admin token (scripts) and to a session of the admin app
 public class AdminTokenFilter extends OncePerRequestFilter {
+
+    // The app sends it with every request. Another website can't: a header of its own needs a preflight, and /admin
+    // answers none. SameSite alone isn't enough, since every port of localhost counts as the same site.
+    static final String APP_HEADER = "X-Admin-App";
 
     private static final String PREFIX = "Bearer ";
 
-    private final byte[] expectedToken;
+    private final AdminSessions sessions;
 
-    public AdminTokenFilter(String token) {
-        if (token == null || token.isBlank()) {
-            // fail fast: no token configured = app refuses to start
-            throw new IllegalStateException("rag.admin.token (ADMIN_TOKEN) must be set");
-        }
-        this.expectedToken = token.getBytes(StandardCharsets.UTF_8);
+    public AdminTokenFilter(AdminSessions sessions) {
+        this.sessions = sessions;
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
                                     FilterChain chain) throws ServletException, IOException {
-        String header = request.getHeader("Authorization");   // e.g. "Bearer dev-admin-token"
-
-        if (header == null || !header.startsWith(PREFIX)) {
+        if (!isLogin(request) && !hasToken(request) && !hasSession(request)) {
             response.sendError(HttpServletResponse.SC_UNAUTHORIZED);
             return;                                            // stop: controller never runs
         }
+        chain.doFilter(request, response);
+    }
 
-        byte[] given = header.substring(PREFIX.length()).getBytes(StandardCharsets.UTF_8);
-        if (!MessageDigest.isEqual(expectedToken, given)) {    // constant-time comparison
-            response.sendError(HttpServletResponse.SC_UNAUTHORIZED);
-            return;
-        }
+    // the exact address as it was sent: any other spelling needs the token
+    private static boolean isLogin(HttpServletRequest request) {
+        return request.getMethod().equals("POST") && request.getRequestURI().equals(AdminSessionController.PATH);
+    }
 
-        chain.doFilter(request, response);                     // token OK → continue to controller
+    private boolean hasToken(HttpServletRequest request) {
+        String header = request.getHeader("Authorization");   // e.g. "Bearer dev-admin-token"
+        return header != null && header.startsWith(PREFIX) && sessions.isToken(header.substring(PREFIX.length()));
+    }
+
+    private boolean hasSession(HttpServletRequest request) {
+        Cookie cookie = WebUtils.getCookie(request, AdminSessionController.COOKIE);
+        return cookie != null && request.getHeader(APP_HEADER) != null && sessions.isValid(cookie.getValue());
     }
 }

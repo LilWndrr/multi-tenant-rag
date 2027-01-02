@@ -20,6 +20,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import java.net.URI;
@@ -92,8 +93,15 @@ class RateLimitTest {
                 });
     }
 
+    // An allowed question is answered on another thread: without waiting, it could reach chatService during the next
+    // test and be counted there
     private int statusOf(MockHttpServletRequestBuilder request) throws Exception {
-        return mvc.perform(request).andReturn().getResponse().getStatus();
+        MvcResult result = mvc.perform(request).andReturn();
+        int status = result.getResponse().getStatus();
+        if (status == 200) {
+            result.getAsyncResult(5_000);
+        }
+        return status;
     }
 
     @Test

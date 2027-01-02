@@ -45,3 +45,7 @@ benchmark/reruns/
 ### Widget ###
 widget/node_modules/
 widget/dist/
+
+### Admin app ###
+admin/node_modules/
+admin/dist/
