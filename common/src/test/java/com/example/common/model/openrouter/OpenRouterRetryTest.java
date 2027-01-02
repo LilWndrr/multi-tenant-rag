@@ -5,6 +5,7 @@ import com.example.common.model.ModelCall;
 import com.example.common.model.ModelCallLogger;
 import com.example.common.model.ModelChatResponse;
 import com.example.common.model.Role;
+import com.example.common.providerkey.ClientKeys;
 import com.openai.core.http.Headers;
 import com.openai.errors.BadRequestException;
 import com.openai.errors.InternalServerException;
@@ -41,7 +42,7 @@ class OpenRouterRetryTest {
     private final ModelCallLogger logger = mock(ModelCallLogger.class);
     // 1 ms backoff keeps the test fast; production uses 1 s
     private final OpenRouterModelGateway gateway = new OpenRouterModelGateway(
-            chatModel, mock(EmbeddingModel.class), logger, new OpenRouterRetry(4, 1), mock(OpenRouterRerankClient.class), OpenRouterChatSettings.none());
+            new OpenRouterAccounts(chatModel, mock(EmbeddingModel.class), mock(ClientKeys.class), "http://localhost"), logger, new OpenRouterRetry(4, 1), mock(OpenRouterRerankClient.class), OpenRouterChatSettings.none());
 
     private static RateLimitException rateLimited() {
         return RateLimitException.builder().headers(Headers.builder().build()).build();
@@ -60,7 +61,7 @@ class OpenRouterRetryTest {
     }
 
     private void verifyRows(String status, int count) {
-        verify(logger, times(count)).createModelCall(eq(CALL), eq("openrouter"), any(), eq(status), any(), anyInt());
+        verify(logger, times(count)).createModelCall(eq(CALL), eq("openrouter"), any(), eq(status), any(), anyInt(), eq(false));
     }
 
     @Test

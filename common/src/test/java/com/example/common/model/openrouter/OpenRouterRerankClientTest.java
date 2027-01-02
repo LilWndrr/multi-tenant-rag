@@ -64,7 +64,7 @@ class OpenRouterRerankClientTest {
 
     @Test
     void sendsModelQueryAndDocuments_toTheRerankEndpoint() throws IOException {
-        serving(200, OK, 0, 5000).rerank("some/reranker", "which port?", List.of("a", "b"));
+        serving(200, OK, 0, 5000).rerank(null, "some/reranker", "which port?", List.of("a", "b"));
 
         assertThat(path.get()).isEqualTo("/api/v1/rerank");
         assertThat(auth.get()).isEqualTo("Bearer test-key");
@@ -77,7 +77,7 @@ class OpenRouterRerankClientTest {
 
     @Test
     void readsScoresModelAndUsage() throws IOException {
-        ModelRerankResponse response = serving(200, OK, 0, 5000).rerank("some/reranker", "q", List.of("a", "b"));
+        ModelRerankResponse response = serving(200, OK, 0, 5000).rerank(null, "some/reranker", "q", List.of("a", "b"));
 
         assertThat(response.scores()).containsExactly(
                 new ModelRerankResponse.Score(1, 0.9), new ModelRerankResponse.Score(0, 0.1));
@@ -91,7 +91,7 @@ class OpenRouterRerankClientTest {
     void anErrorStatus_failsWithTheStatusOnly() throws IOException {
         OpenRouterRerankClient client = serving(429, "{\"error\":{\"message\":\"secret question text\"}}", 0, 5000);
 
-        assertThatThrownBy(() -> client.rerank("m", "secret question text", List.of("a")))
+        assertThatThrownBy(() -> client.rerank(null, "m", "secret question text", List.of("a")))
                 .isInstanceOf(OpenRouterRerankClient.RerankException.class)
                 .hasMessageContaining("429")
                 .hasMessageNotContaining("secret");
@@ -102,7 +102,7 @@ class OpenRouterRerankClientTest {
         OpenRouterRerankClient client = serving(200, OK, 2000, 200);
 
         long start = System.nanoTime();
-        assertThatThrownBy(() -> client.rerank("m", "q", List.of("a", "b")))
+        assertThatThrownBy(() -> client.rerank(null, "m", "q", List.of("a", "b")))
                 .isInstanceOf(OpenRouterRerankClient.RerankException.class)
                 .hasMessageContaining("Timeout");
         assertThat((System.nanoTime() - start) / 1_000_000).isLessThan(1500);

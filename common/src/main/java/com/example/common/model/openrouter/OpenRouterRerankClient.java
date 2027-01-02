@@ -40,10 +40,11 @@ public class OpenRouterRerankClient {
 
     record Request(String model, String query, List<String> documents) {}
 
-    public ModelRerankResponse rerank(String model, String query, List<String> documents) {
+    // clientKey: the client's own key, or null for the platform's
+    public ModelRerankResponse rerank(String clientKey, String model, String query, List<String> documents) {
         HttpRequest request = HttpRequest.newBuilder(endpoint)
                 .timeout(timeout)
-                .header("Authorization", "Bearer " + apiKey)
+                .header("Authorization", "Bearer " + (clientKey == null ? apiKey : clientKey))
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(new Request(model, query, documents))))
                 .build();

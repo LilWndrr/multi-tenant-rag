@@ -1,6 +1,7 @@
 package com.example.worker;
 
 import com.example.common.profile.LanguageProfiles;
+import com.example.common.providerkey.ClientKeyException;
 import com.example.common.tenant.TenantTransactions;
 import com.example.worker.ingestion.DocumentSource;
 import com.example.worker.ingestion.IngestionPipeline;
@@ -135,6 +136,16 @@ class ParsingPipelineTest {
         } finally {
             jdbc.sql("delete from usage_daily where purpose = 'test'").update();
         }
+    }
+
+    @Test
+    void aRefusedClientKey_hasItsOwnErrorCode() throws IOException {
+        gateway.failWith(new ClientKeyException("the client's provider key was refused: HTTP 402", null));
+
+        Ingested ingested = ingest(sample("sample.md"), "text/markdown", true, "en");
+
+        assertThat(ingested.document().get("status")).isEqualTo("failed");
+        assertThat(ingested.document().get("error_code")).isEqualTo("provider_key_rejected");
     }
 
     @Test

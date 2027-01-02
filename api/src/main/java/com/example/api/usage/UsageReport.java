@@ -4,10 +4,11 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
-// GET /v1/usage: one row per UTC day, purpose and model, and the totals over all of them
+// GET /v1/usage: one row per UTC day, purpose, model and payer, and the totals over all of them. ownKey: paid with the
+// client's own provider key
 public record UsageReport(LocalDate from, LocalDate to, Totals total, List<Row> days) {
 
-    public record Row(LocalDate day, String purpose, String model, int requests, int errors,
+    public record Row(LocalDate day, String purpose, String model, boolean ownKey, int requests, int errors,
                       long inputTokens, long outputTokens, long cachedTokens, BigDecimal costUsd) {}
 
     public record Totals(long requests, long errors, long inputTokens, long outputTokens, long cachedTokens,

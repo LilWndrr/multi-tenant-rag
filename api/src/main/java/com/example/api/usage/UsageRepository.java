@@ -20,10 +20,10 @@ public class UsageRepository {
 
     public List<UsageReport.Row> forTenant(UUID tenantId, LocalDate from, LocalDate to) {
         return jdbc.sql("""
-                        select day, purpose, model, requests, errors, input_tokens, output_tokens, cached_tokens, cost_usd
+                        select day, purpose, model, own_key, requests, errors, input_tokens, output_tokens, cached_tokens, cost_usd
                         from usage_daily
                         where tenant_id = :tenant and day between :from and :to
-                        order by day, purpose, model
+                        order by day, purpose, model, own_key
                         """)
                 .param("tenant", tenantId).param("from", from).param("to", to)
                 .query(UsageReport.Row.class)
