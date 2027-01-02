@@ -1,5 +1,6 @@
 package com.example.api.config;
 
+import com.example.api.admin.AdminSessions;
 import com.example.api.admin.AdminTokenFilter;
 import com.example.api.apiKey.ApiKeyAuthFilter;
 import com.example.api.apiKey.ApiKeyRepository;
@@ -13,6 +14,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
 
+import java.time.Clock;
+
 // Only with a web server: started without one (the migrations, the evaluation runners) there are no requests to
 // filter, and the admin token, which the admin filter requires, needn't be set (docs/decisions.md, Task 32).
 @Configuration
@@ -20,8 +23,13 @@ import org.springframework.core.Ordered;
 public class FilterConfig {
 
     @Bean
-    FilterRegistrationBean<AdminTokenFilter> adminTokenFilter(@Value("${rag.admin.token}") String token) {
-        var reg = new FilterRegistrationBean<>(new AdminTokenFilter(token));
+    AdminSessions adminSessions(@Value("${rag.admin.token}") String token) {
+        return new AdminSessions(token, Clock.systemUTC());
+    }
+
+    @Bean
+    FilterRegistrationBean<AdminTokenFilter> adminTokenFilter(AdminSessions sessions) {
+        var reg = new FilterRegistrationBean<>(new AdminTokenFilter(sessions));
         reg.addUrlPatterns("/admin/*");
         return reg;
     }

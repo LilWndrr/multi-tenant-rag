@@ -12,6 +12,7 @@ A multi-tenant RAG platform: Java 21, Spring Boot 4, Postgres with pgvector, and
 - `api`: tenant admin, API keys, the public `/v1` API; owns the Flyway migrations
 - `worker`: background jobs
 - `widget`: the chat for a client's website (TypeScript, not a Maven module)
+- `admin`: the admin app for clients, keys and limits (React, not a Maven module)
 
 ## Run locally
 
@@ -25,6 +26,18 @@ docker compose up -d
 `./mvnw verify` uses Testcontainers, so Docker must be running. Tests that call OpenRouter run only when `OPENROUTER_API_KEY` is set.
 
 Language-specific settings live in `common/src/main/resources/profiles/`; `scripts/check-no-language-names.sh` keeps them out of Java code.
+
+## The admin app
+
+With Node.js 24 and the API running on port 8080:
+
+```bash
+cd admin
+npm ci
+npm run dev
+```
+
+Open <http://localhost:5175> and log in with the `ADMIN_TOKEN` from `.env`.
 
 ## The chat widget
 
