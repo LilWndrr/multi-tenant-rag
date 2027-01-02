@@ -62,7 +62,7 @@ public class ChatService {
         List<RetrievedChunk> best = reranker.rerank(tenantId, profile, question, candidates, sources);
         Answer answer = generator.generate(tenantId, profile, question, best, onToken);
 
-        // reached only when the answer is complete: a failure or a client that left throws before this
+        // reached only when the answer is complete: a failure throws before this
         ChatEvents.Citations citations = ChatEvents.Citations.of(answer);
         cache.put(key, new AnswerCache.Entry(answer.text(), citations));
         return new ChatReply(answer.text(), citations, false);

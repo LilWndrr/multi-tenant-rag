@@ -46,6 +46,21 @@ public class TenantController {
         return ResponseEntity.ok(tenantService.findAll());
     }
 
+    // answer tokens a day; 0 stops the client's chat (docs/decisions.md, Task 46)
+    @PutMapping("/{tenantId}/quota")
+    public ResponseEntity<Tenant> updateQuota(@PathVariable UUID tenantId, @RequestBody QuotaRequest request) {
+        if (request.dailyTokens() == null || request.dailyTokens() < 0) {
+            return ResponseEntity.badRequest().build();
+        }
+        return ResponseEntity.of(tenantService.updateQuota(tenantId, request.dailyTokens()));
+    }
+
+    // back to the platform's default
+    @DeleteMapping("/{tenantId}/quota")
+    public ResponseEntity<Tenant> resetQuota(@PathVariable UUID tenantId) {
+        return ResponseEntity.of(tenantService.updateQuota(tenantId, null));
+    }
+
 
     @PostMapping("/{tenantId}/api-keys")
     public ResponseEntity<CreatedApiKey> createApiKey(@PathVariable UUID tenantId,

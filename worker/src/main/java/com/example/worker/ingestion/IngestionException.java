@@ -12,6 +12,11 @@ public class IngestionException extends RuntimeException {
         this.code = code;
     }
 
+    public IngestionException(DocumentErrorCode code, String message) {
+        super(message);
+        this.code = code;
+    }
+
     public DocumentErrorCode code() {
         return code;
     }

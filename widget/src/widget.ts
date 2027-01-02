@@ -5,6 +5,7 @@ import css from './widget.css?inline';
 
 const HOST = 'rag-chat-widget';
 const MAX_QUESTION_LENGTH = 2000; // the API refuses longer ones
+const LONGEST_SHORT_WAIT = 120; // seconds
 
 type Options = Connection & { texts: Texts & { language: string } };
 
@@ -133,10 +134,14 @@ export function mount(options: Options): void {
       const problem = error instanceof ChatError ? error.problem : 'unfinished';
       keepAtBottom(() => {
         if (text === '') body.remove(); // what has arrived stays readable
+        const wait = error instanceof ChatError ? error.waitSeconds : 0;
+        const forToday = wait > LONGEST_SHORT_WAIT; // the daily limit, not too many questions at once
         const explanation =
-          problem === 'limited' ? texts.limited((error as ChatError).waitSeconds) : texts[problem];
+          problem !== 'limited' ? texts[problem]
+          : forToday ? texts.limitedToday(Math.ceil(wait / 3600))
+          : texts.limited(wait);
         const line = element('p', 'problem', explanation);
-        if (problem !== 'refused') {
+        if (problem !== 'refused' && !forToday) {
           line.append(
             ' ',
             button('retry', texts.retry, () => {

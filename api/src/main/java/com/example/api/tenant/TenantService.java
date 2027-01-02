@@ -3,6 +3,8 @@ package com.example.api.tenant;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 @Service
 public class TenantService {
@@ -20,5 +22,9 @@ public class TenantService {
 
     public List<Tenant> findAll(){
       return   tenantRepository.findAll();
+    }
+
+    public Optional<Tenant> updateQuota(UUID id, Long dailyTokens) {
+        return tenantRepository.updateQuota(id, dailyTokens);
     }
 }

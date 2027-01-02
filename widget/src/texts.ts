@@ -14,6 +14,7 @@ export interface Texts {
   unreachable: string;
   refused: string;
   limited: (seconds: number) => string;
+  limitedToday: (hours: number) => string;
   unfinished: string;
 }
 
@@ -33,6 +34,7 @@ const en: Texts = {
   unreachable: "The chat can't be reached right now. Check your connection and try again.",
   refused: "The chat isn't available on this website.",
   limited: (seconds) => `Too many questions right now. Try again in ${seconds} ${seconds === 1 ? 'second' : 'seconds'}.`,
+  limitedToday: (hours) => `The chat has reached its limit for today. Try again in about ${hours} ${hours === 1 ? 'hour' : 'hours'}.`,
   unfinished: 'The answer could not be finished.',
 };
 
@@ -52,6 +54,7 @@ const tr: Texts = {
   unreachable: 'Sohbete şu anda ulaşılamıyor. Bağlantınızı kontrol edip tekrar deneyin.',
   refused: 'Sohbet bu web sitesinde kullanılamıyor.',
   limited: (seconds) => `Şu anda çok fazla soru soruldu. ${seconds} saniye sonra tekrar deneyin.`,
+  limitedToday: (hours) => `Sohbet bugünkü sınırına ulaştı. Yaklaşık ${hours} saat sonra tekrar deneyin.`,
   unfinished: 'Yanıt tamamlanamadı.',
 };
 
