@@ -120,6 +120,24 @@ class ParsingPipelineTest {
     }
 
     @Test
+    void overTheDailySpendingLimit_endsFailed_withoutAModelCall() throws IOException {
+        jdbc.sql("""
+                insert into model_calls (purpose, provider, model, status, input_tokens, output_tokens, cost_usd, latency_ms)
+                values ('test', 'p', 'm', 'ok', 1, 1, 1000, 1)
+                """).update();
+        try {
+            Ingested ingested = ingest(sample("sample.md"), "text/markdown", true, "en");
+
+            assertThat(ingested.document().get("status")).isEqualTo("failed");
+            assertThat(ingested.document().get("error_code")).isEqualTo("spending_limit_reached");
+            assertThat(chunkCount(ingested)).isZero();
+            assertThat(gateway.embedCalls()).isZero();
+        } finally {
+            jdbc.sql("delete from usage_daily where purpose = 'test'").update();
+        }
+    }
+
+    @Test
     void embeddingFailure_endsFailed_andSavesNoChunks() throws IOException {
         gateway.failWith(new IllegalStateException("provider unavailable"));
 

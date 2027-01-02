@@ -3,6 +3,7 @@ package com.example.worker.ingestion;
 import com.example.common.enums.DocumentErrorCode;
 import com.example.common.profile.LanguageProfile;
 import com.example.common.tenant.TenantTransactions;
+import com.example.common.usage.SpendingCap;
 import com.example.worker.chunking.ChunkRepository;
 import com.example.worker.chunking.Chunker;
 import com.example.worker.chunking.TextChunk;
@@ -39,10 +40,12 @@ public class ParsingIngestionPipeline implements IngestionPipeline {
     private final Chunker chunker;
     private final ChunkEmbedder chunkEmbedder;
     private final ChunkRepository chunkRepository;
+    private final SpendingCap spendingCap;
 
     public ParsingIngestionPipeline(S3Client s3Client, DocumentParser documentParser, DocumentStatusRepository documents,
                                     TenantTransactions tenantTransactions, @Value("${rag.aws.s3.bucket}") String bucketName,
-                                    TenantProfileRepository tenantProfileRepository, Chunker chunker, ChunkEmbedder chunkEmbedder, ChunkRepository chunkRepository) {
+                                    TenantProfileRepository tenantProfileRepository, Chunker chunker, ChunkEmbedder chunkEmbedder, ChunkRepository chunkRepository,
+                                    SpendingCap spendingCap) {
         this.s3Client = s3Client;
         this.documentParser = documentParser;
         this.documents = documents;
@@ -52,10 +55,14 @@ public class ParsingIngestionPipeline implements IngestionPipeline {
         this.chunker = chunker;
         this.chunkEmbedder = chunkEmbedder;
         this.chunkRepository = chunkRepository;
+        this.spendingCap = spendingCap;
     }
 
     @Override
     public boolean process(UUID documentId, UUID tenantId, DocumentSource source) {
+        if (spendingCap.reached()) {
+            throw new IngestionException(DocumentErrorCode.spending_limit_reached, "the platform's daily spending limit is reached");
+        }
         ParsedDocument parsed;
         try (ResponseInputStream<GetObjectResponse> content =
                      s3Client.getObject(request -> request.bucket(bucketName).key(source.s3Key()))) {

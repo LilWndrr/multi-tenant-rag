@@ -136,6 +136,14 @@ test('too many questions: says how long to wait', async () => {
   expect(find('.problem').textContent).toBe('Too many questions right now. Try again in 6 seconds. Try again');
 });
 
+test('the daily limit: says about when it opens again, and offers no retry', async () => {
+  fetchMock.mockImplementation(async () => new Response(null, { status: 429, headers: { 'Retry-After': '16300' } }));
+  submit('Why?');
+  await settled();
+  expect(find('.problem').textContent).toBe('The chat has reached its limit for today. Try again in about 5 hours.');
+  expect(root().querySelector('.retry')).toBeNull();
+});
+
 test('the language falls back to English', () => {
   expect(textsFor('tr-TR').send).toBe('Gönder');
   expect(textsFor('de').send).toBe('Send');

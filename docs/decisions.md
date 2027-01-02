@@ -608,3 +608,15 @@ Noted while checking: the text came out of the PDF as one section, since a PDF h
 - **`X-Forwarded-For` is ignored,** since anyone can write it. Behind CloudFront every visitor would look like the same few addresses, so Phase 7 must take the address from a header that only CloudFront can set.
 - **Not limited:** requests refused with 401 or 403, which cost one key lookup, and preflights.
 - **k6** (`load-tests/rate-limit.js`, no working model, so no cost): 20 questions a second for a minute on a secret key: 119 allowed (60 + 1 a second), 978 refused, all with `Retry-After`. The same for 30 seconds from one visitor of a public key: 14 allowed (10 + 1 every 6 seconds), 587 refused.
+
+## Task 46: a daily quota per client and a spending cap (2027-01-02)
+
+- **Two limits for each UTC day,** counted from `usage_daily` (Task 26). One client: 1,000,000 answer tokens (`rag.limits.tenant-tokens-per-day`), about 370 questions at 2,700 tokens each. The whole platform: $1 (`rag.limits.platform-usd-per-day`, set in both the API and the worker), about 2,000 questions at $0.0005.
+- **Above a limit:** 429 before the stream opens, with `Retry-After` until midnight UTC, a `code` (`daily_quota_reached` or `spending_limit_reached`) and a sentence. The widget says in about how many hours the chat opens again. Cached answers are refused too: one simple rule.
+- **Checked when work starts, not at each model call.** A question or document that has started may finish, so the cap can be passed by what is in progress, which the rate limits (Task 45) keep small. The two places that start work are `ChatController` and the worker's pipeline; **anything new that calls a model for clients must check too** (Task 48's comparison view).
+- **Evaluations and re-embedding are not stopped,** since they don't go through those two places, but what they spend in the same database counts toward the day's cap.
+- **The quota counts only the answer model's tokens.** Uploading 300 documents takes about a million embedding tokens but costs less than a cent, and shouldn't silence the client's chat. The cap counts every call.
+- **One client's quota:** `PUT /admin/tenants/{id}/quota` with `{"dailyTokens": 2000000}`; 0 stops its chat; `DELETE` goes back to the default.
+- **Uploads above the cap** are accepted and then fail with `spending_limit_reached` after the usual three attempts; uploading the file again on another day processes it.
+- **A visitor who leaves no longer stops the answer** (this changes Task 25). A stopped request was recorded with no tokens and no cost, although the provider may charge for it, so leaving early was a way around the limits. Now the answer is finished, counted and cached.
+- **Still counted as free:** a call that the provider breaks off in the middle, and a call for which it reports no cost. A monthly limit on the OpenRouter key covers those, and our own mistakes.
